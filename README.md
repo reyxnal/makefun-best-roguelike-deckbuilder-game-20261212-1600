@@ -1,0 +1,47 @@
+# THE ORRERY AT MIDNIGHT
+
+[![make.fun competition](https://make.fun/badge/best-roguelike-deckbuilder-game-20261212-1600.svg)](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261212-1600)
+[![make.fun rank](https://make.fun/badge/best-roguelike-deckbuilder-game-20261212-1600/reyxnal/makefun-best-roguelike-deckbuilder-game-20261212-1600/rank.svg)](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261212-1600)
+[![make.fun reward](https://make.fun/badge/best-roguelike-deckbuilder-game-20261212-1600/reyxnal/makefun-best-roguelike-deckbuilder-game-20261212-1600/reward.svg)](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261212-1600)
+
+**Planets turn every turn — play a card in alignment for double, force an eclipse to erase every intent.**
+
+A roguelike deckbuilder set in a brass-and-navy observatory. Three planets —
+golden **Aurel**, silver-blue **Mirea**, copper **Thren** — circle the orrery
+at different speeds. Every card is attuned to one planet; play it while that
+planet crosses the alignment arc at the top of the dial and it lands for
+**x2** and feeds the eclipse meter. The forecast always shows next turn's
+alignment, so every hand is a timing puzzle. Fill the meter and trigger an
+**Eclipse**: every enemy intent is erased and all foes burn.
+
+## The night in numbers
+
+- **180 cards (360 forms)** — 60 designs attuned to each of the 3 planets, every card with an upgraded form
+- **72 foes** — 24 kinds returning stronger (plain, Gilded, Eclipsed) across 3 acts
+- **9 bosses** — three guarding each act, enraging at half health
+- **48 charms** — passive keepsakes attuned to each planet
+- **36 omen events** — 12 scenes told under each planet's light, with different prices
+- **18 tonics**, and **3 acts x 16 rooms** of branching map: foes, elites, omens, rest, shops, boss
+
+## How to play
+
+- Click a card to play it; targeted cards then ask for a foe. Keys `1`–`5`
+  play hand cards, `Enter` ends the turn, `E` fires the Eclipse, `H` help,
+  `M` mute, `Esc` pause.
+- Enemy intent badges show exactly what happens when you end the turn.
+- Starburn damages foes each turn; Vulnerable means +50% damage taken;
+  Weak cuts attacks by 25%; Block absorbs damage, then fades.
+- Win fights to draft cards, charms and tonics. Survive all 3 acts and
+  face **The Orrery Itself**.
+
+## Run it
+
+Static files, offline, no build step: open `game/index.html` in a browser,
+or `node serve.ts` and visit the printed address. Screenshot poses live at
+`?shot=cover|map|draft|boss&seed=1`. The make.fun entry program is
+`node main.ts`, which copies `game/` and `screenshots/` to
+`MAKEFUN_OUTPUT_DIR` (or `/output`) and writes `dossier.json`.
+
+Built fresh for the make.fun bounty
+[best-roguelike-deckbuilder-game-20261212-1600](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261212-1600).
+MIT licensed.

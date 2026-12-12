@@ -1,0 +1,157 @@
+// cards.js — 60 card designs, each attuned to Aurel, Mirea, or Thren:
+// 180 cards in the pool, and every one has an upgraded form (360 forms).
+// Effect keys: d damage, b block, r draw, e energy, s starburn (damage over
+// time), v vulnerable, w weak, h heal, hits, all = every foe, exh = exhaust,
+// pow = a lasting power, str = strength. Attunement adds the planet's gift.
+import { PLANETS } from './config.js';
+
+const A = 'Attack', S = 'Skill', P = 'Power';
+export const CARD_DESIGNS = [
+  ['Comet Lance', A, 1, { d: 7 }],
+  ['Brass Meridian', A, 1, { d: 6, b: 4 }],
+  ['Falling Star', A, 2, { d: 14 }],
+  ['Twin Meteors', A, 1, { d: 4, hits: 2 }],
+  ['Perihelion Rush', A, 0, { d: 4 }],
+  ['Eclipse Edge', A, 2, { d: 11, v: 2 }],
+  ['Starfire Volley', A, 2, { d: 6, all: 1 }],
+  ['Gravitas Slam', A, 3, { d: 22 }],
+  ['Orbiting Blade', A, 1, { d: 5, r: 1 }],
+  ['Solar Flare', A, 2, { d: 9, s: 4 }],
+  ['Cinder Rain', A, 1, { d: 3, all: 1, s: 2 }],
+  ['Zenith Strike', A, 2, { d: 10, e: 1 }],
+  ['Nadir Cut', A, 1, { d: 6, w: 1 }],
+  ['Pulsar Beat', A, 1, { d: 3, hits: 3 }],
+  ['Supernova', A, 3, { d: 18, all: 1, exh: 1 }],
+  ['Moonlit Duel', A, 1, { d: 8 }],
+  ['Asteroid Belt', A, 2, { d: 5, hits: 3 }],
+  ['Corona Whip', A, 1, { d: 6, s: 3 }],
+  ['Void Piercer', A, 2, { d: 13, v: 1 }],
+  ['Dawnbreaker', A, 2, { d: 12, h: 3 }],
+  ['Kepler Arc', A, 1, { d: 5, b: 5 }],
+  ['Retrograde Feint', A, 0, { d: 3, r: 1 }],
+  ['Iron Astrolabe', A, 1, { d: 7, b: 3 }],
+  ['Final Transit', A, 3, { d: 26, exh: 1 }],
+  ['Lens Polish', S, 1, { b: 8 }],
+  ['Star Chart', S, 1, { r: 2 }],
+  ['Brass Shielding', S, 2, { b: 14 }],
+  ['Quiet Observatory', S, 1, { b: 6, r: 1 }],
+  ['Second Sight', S, 0, { r: 1, e: 1, exh: 1 }],
+  ['Clockwork Winding', S, 1, { e: 2, exh: 1 }],
+  ['Moonwater Draught', S, 1, { h: 6, exh: 1 }],
+  ['Veil of Night', S, 2, { b: 10, w: 2, all: 1 }],
+  ['Chart the Dark', S, 1, { v: 2, r: 1 }],
+  ['Orrery Tuning', S, 1, { r: 2, b: 4 }],
+  ['Gravity Well', S, 2, { w: 2, v: 2 }],
+  ['Starlit Bandage', S, 0, { h: 4, exh: 1 }],
+  ['Counterweight', S, 1, { b: 7, e: 1 }],
+  ['Deep Focus', S, 1, { r: 3, exh: 1 }],
+  ['Prism Guard', S, 2, { b: 12, r: 1 }],
+  ['Umbral Cloak', S, 1, { b: 9 }],
+  ['Tidal Charts', S, 1, { r: 1, e: 1 }],
+  ['Sextant Reading', S, 0, { b: 4, r: 1 }],
+  ['Hourglass Turn', S, 2, { e: 2, r: 2, exh: 1 }],
+  ['Comet Tail', S, 1, { s: 5 }],
+  ['Violet Nebula', S, 2, { s: 4, all: 1 }],
+  ['Kindled Star', S, 1, { s: 3, r: 1 }],
+  ['Starforge', S, 2, { str: 2, exh: 1 }],
+  ['Patient Astronomer', S, 1, { b: 5, h: 3 }],
+  ['Midnight Signal', S, 2, { d: 8, all: 1, w: 1 }],
+  ['Dome Shutters', S, 1, { b: 11, exh: 1 }],
+  ['Orbit of Blades', P, 2, { pow: 'orbit' }],
+  ['Great Lens', P, 1, { pow: 'lens' }],
+  ['Brass Heart', P, 2, { pow: 'heart' }],
+  ['Eclipse Engine', P, 2, { pow: 'engine' }],
+  ['Thorned Constellation', P, 1, { pow: 'thorns' }],
+  ['Rising Strength', P, 2, { pow: 'might' }],
+  ['Perpetual Motion', P, 3, { pow: 'motion' }],
+  ['Moonlit Regeneration', P, 2, { pow: 'regen' }],
+  ['Planetary Chorus', P, 2, { pow: 'chorus' }],
+  ['Event Horizon', P, 3, { pow: 'horizon' }],
+];
+
+export const POWER_TEXT = {
+  orbit: 'Aligned cards deal +3 damage.',
+  lens: 'Draw +1 card each turn.',
+  heart: 'Gain 4 Block each turn.',
+  engine: 'Eclipse meter fills twice as fast.',
+  thorns: 'Attackers take 3 damage.',
+  might: 'Gain 1 Strength each turn.',
+  motion: 'Gain +1 Energy each turn.',
+  regen: 'Heal 3 HP each turn.',
+  chorus: 'Aligned cards also draw 1.',
+  horizon: 'Foes start each turn with 2 Starburn.',
+};
+
+function attunedFx(fx, planetId) {
+  const out = { ...fx };
+  if (planetId === 'aurel' && out.d) out.d += 2;
+  if (planetId === 'mirea') out.b = (out.b || 0) + 3;
+  if (planetId === 'thren' && (out.d || out.s)) out.s = (out.s || 0) + 2;
+  return out;
+}
+
+function upgradedFx(fx) {
+  const out = { ...fx };
+  for (const k of ['d', 'b', 's', 'h']) if (out[k]) out[k] = Math.ceil(out[k] * 1.45);
+  if (out.r) out.r += 1;
+  if (out.v) out.v += 1;
+  if (out.w) out.w += 1;
+  if (out.str) out.str += 1;
+  return out;
+}
+
+// The full pool: 60 designs x 3 planets = 180 cards, each with an upgraded
+// form, so 360 forms in total. A card instance is { design, planet, up }.
+export const CARD_POOL = [];
+CARD_DESIGNS.forEach(([name, type, cost, fx], design) => {
+  PLANETS.forEach((planet, p) => {
+    CARD_POOL.push({ design, planet: p, name: `${name} of ${planet.name}`, baseName: name, type, cost, fx: attunedFx(fx, planet.id) });
+  });
+});
+
+export function cardDef(inst) {
+  const base = CARD_POOL[inst.design * 3 + inst.planet];
+  if (!inst.up) return base;
+  return {
+    ...base,
+    name: `${base.name}+`,
+    cost: base.cost >= 2 && !base.fx.pow ? base.cost - 1 : base.cost,
+    fx: upgradedFx(base.fx),
+  };
+}
+
+export function cardText(def) {
+  const f = def.fx;
+  const parts = [];
+  if (f.d) parts.push(`Deal ${f.d}${f.hits > 1 ? ` x${f.hits}` : ''} damage${f.all ? ' to ALL foes' : ''}.`);
+  if (f.b) parts.push(`Gain ${f.b} Block.`);
+  if (f.s) parts.push(`Apply ${f.s} Starburn${f.all ? ' to ALL' : ''}.`);
+  if (f.v) parts.push(`Apply ${f.v} Vulnerable${f.all ? ' to ALL' : ''}.`);
+  if (f.w) parts.push(`Apply ${f.w} Weak${f.all ? ' to ALL' : ''}.`);
+  if (f.r) parts.push(`Draw ${f.r}.`);
+  if (f.e) parts.push(`Gain ${f.e} Energy.`);
+  if (f.h) parts.push(`Heal ${f.h} HP.`);
+  if (f.str) parts.push(`Gain ${f.str} Strength.`);
+  if (f.pow) parts.push(POWER_TEXT[f.pow]);
+  if (f.exh) parts.push('Exhaust.');
+  return parts.join(' ');
+}
+
+export function needsTarget(def) {
+  const f = def.fx;
+  return !f.all && Boolean(f.d || f.s || f.v || f.w);
+}
+
+export function starterDeck() {
+  // design indexes: Comet Lance, Brass Meridian, Lens Polish, Star Chart
+  const deck = [];
+  const add = (design, planet, n) => { for (let i = 0; i < n; i++) deck.push({ design, planet, up: false }); };
+  add(0, 0, 3); add(1, 1, 2); add(24, 1, 3); add(25, 2, 1); add(15, 0, 1);
+  return deck;
+}
+
+export const CARD_COUNTS = {
+  designs: CARD_DESIGNS.length,
+  cards: CARD_POOL.length,
+  forms: CARD_POOL.length * 2,
+};
