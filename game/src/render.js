@@ -6,7 +6,7 @@ import { W, H, INK, PLANETS, ACT_NAMES, NODE_GLYPH, NODE_LABEL, ECLIPSE_MAX, ALI
 import { cardDef, CARD_COUNTS } from './cards.js';
 import { FOE_COUNTS } from './foes.js';
 import { CHARM_EVENT_COUNTS } from './charms-events.js';
-import { forecast, isAligned } from './orrery.js';
+import { forecast, isAligned, isConjunction, nextStepRetrograde } from './orrery.js';
 import { reachableNodes } from './state.js';
 import { resetRegions, addRegion, rr, panel, text, wrap, button, drawTopBar, drawCard } from './hud.js';
 import { drawEnemyBody } from './enemy-art.js';
@@ -24,6 +24,25 @@ function background(ctx, t) {
   grad.addColorStop(1, INK.dark);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
+  // Nebula washes and drifting brass dust behind the dome glass.
+  const nebula = (x, y, r, color) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  nebula(300, 150, 340, 'rgba(106,74,158,0.20)');
+  nebula(1020, 110, 300, 'rgba(46,125,123,0.16)');
+  nebula(700, 330, 420, 'rgba(201,151,63,0.10)');
+  for (let i = 0; i < 46; i++) {
+    const dx = (i * 271 + Math.sin(t / 1400 + i) * 14 + W) % W;
+    const dy = (i * 173 + t / 90 * (1 + (i % 3) * 0.4)) % 486;
+    ctx.globalAlpha = 0.16 + 0.14 * Math.sin(t / 700 + i * 1.7);
+    ctx.fillStyle = INK.brassHi;
+    ctx.beginPath(); ctx.arc(dx, dy, 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
   for (const s of STARS) {
     ctx.globalAlpha = 0.35 + 0.3 * Math.sin(t / 900 + s.tw);
     ctx.fillStyle = INK.ivory;
@@ -38,6 +57,20 @@ function background(ctx, t) {
   ctx.fillRect(0, 486, W, 234);
   ctx.strokeStyle = INK.brassLo;
   ctx.beginPath(); ctx.moveTo(0, 486); ctx.lineTo(W, 486); ctx.stroke();
+  // Dome ribs and a soft vignette to seat the scene.
+  ctx.strokeStyle = 'rgba(201,151,63,0.14)';
+  ctx.lineWidth = 2;
+  for (const rx of [160, 420, 640, 860, 1120]) {
+    ctx.beginPath();
+    ctx.moveTo(rx, 486);
+    ctx.quadraticCurveTo(640 + (rx - 640) * 0.55, 60, 640, 18);
+    ctx.stroke();
+  }
+  const vig = ctx.createRadialGradient(640, 330, 320, 640, 360, 820);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(3,4,14,0.5)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
 }
 
 export function drawOrrery(ctx, run, cx, cy, scale, t) {
@@ -91,7 +124,8 @@ export function drawOrrery(ctx, run, cx, cy, scale, t) {
     // Thren out) on a dark pill, so two aligned planets never collide with
     // each other or with the ALIGNMENT caption at the top of the dial.
     const tangent = [54, -54, 0][i] * scale;
-    const lx = px + Math.cos(a) * (p.size * scale + 18) - Math.sin(a) * tangent;
+    const lx = Math.max(cx - 92 * scale,
+      px + Math.cos(a) * (p.size * scale + 18) - Math.sin(a) * tangent);
     const ly = py + Math.sin(a) * (p.size * scale + 18) + Math.cos(a) * tangent;
     ctx.strokeStyle = 'rgba(240,201,106,0.55)';
     ctx.lineWidth = 1.5;
@@ -270,7 +304,13 @@ function drawCombat(ctx, run, t, mouse) {
     text(ctx, 'Choose a foe to strike — or press the card again to cancel', 820, 70, 16, INK.brassHi, 'center', true);
   }
   drawOrrery(ctx, run, 322, 248, 1, t);
-  text(ctx, forecast(run.orrery), 322, 420, 16, INK.ivory, 'center', true);
+  if (isConjunction(run.orrery)) {
+    rr(ctx, 187, 366, 300, 28, 14);
+    ctx.fillStyle = 'rgba(122,59,46,0.92)'; ctx.fill();
+    ctx.strokeStyle = INK.brassHi; ctx.lineWidth = 2; ctx.stroke();
+    text(ctx, '☀ CONJUNCTION — every card x2', 337, 381, 15, INK.brassHi, 'center', true);
+  }
+  text(ctx, forecast(run.orrery), 345, 418, 15, INK.ivory, 'center', true);
   // Eclipse meter + button.
   const ex = 204, ey = 438, ew = 272;
   rr(ctx, ex, ey, ew, 20, 10);
@@ -329,7 +369,9 @@ function drawCombat(ctx, run, t, mouse) {
     text(ctx, String(i + 1), x + cw - 14, y + ch - 14, 13, '#5a4a2a', 'center', true);
   });
   button(ctx, 1046, 438, 186, 56, 'END TURN ▸', 'endTurn', null, { fill: '#7a3b2e', size: 20 });
-  text(ctx, 'aligned cards land x2', 322, 476, 13, INK.muted, 'center');
+  text(ctx, nextStepRetrograde(run.orrery)
+    ? 'planets step BACKWARDS next turn'
+    : '2 planets aligned = conjunction x2', 390, 476, 13, INK.muted, 'center');
   // Flying card + floating numbers.
   if (c.flying) {
     const f = c.flying;
@@ -395,7 +437,9 @@ function drawMap(ctx, run, t) {
     text(ctx, NODE_LABEL[node.type], x, y + r + 15, 13, isReach ? INK.brassHi : INK.muted, 'center', true);
     if (isReach) addRegion(x - r, y - r, r * 2, r * 2, 'node', node.id, `${NODE_LABEL[node.type]} room`);
   }
-  text(ctx, '⚔ foe   ☠ elite   ? omen   ☾ rest   ⚖ shop   ♛ boss — 16 rooms this act', 640, 688, 15, INK.muted, 'center');
+  text(ctx, `charms: ${run.charms.map((c) => c.name).join(' · ') || 'none'}`, 640, 656, 13, INK.muted, 'center');
+  text(ctx, `tonics: ${run.tonics.map((t2) => t2.name).join(' · ') || 'none'}`, 640, 674, 13, INK.muted, 'center');
+  text(ctx, '⚔ foe   ☠ elite   ? omen   ☾ rest   ⚖ shop   ♛ boss — 16 rooms this act', 640, 696, 15, INK.muted, 'center');
 }
 
 function drawTitle(ctx, run, t) {
@@ -548,6 +592,8 @@ function drawHelp(ctx) {
     '• Aurel, Mirea and Thren turn at different speeds each turn.',
     '• A card whose planet is in the ALIGNMENT arc lands for x2',
     '   (gold frame) and fills the Eclipse meter by 25.',
+    '• Two planets aligned = CONJUNCTION: every card lands x2.',
+    '• Every 4th turn is RETROGRADE: planets step backwards.',
     '• Full Eclipse: erase EVERY enemy intent + 18 damage to all.',
     '• Enemy intent badges show exactly what happens at end of turn.',
     '• Starburn damages foes each turn. Vulnerable +50% damage taken.',
@@ -555,7 +601,7 @@ function drawHelp(ctx) {
     '• Travel the map: foes, elites, omens, rest, shops, then the boss.',
     '• Win fights to draft cards, charms and tonics. Survive 3 acts!',
   ];
-  lines.forEach((line, i) => text(ctx, line, 340, 172 + i * 34, 18, INK.text));
+  lines.forEach((line, i) => text(ctx, line, 340, 166 + i * 30, 17, INK.text));
   button(ctx, 540, 566, 200, 48, 'Close (H)', 'help', null, { size: 17 });
 }
 
@@ -569,6 +615,7 @@ function drawCodex(ctx, run) {
     `${FOE_COUNTS.foes} foes (${FOE_COUNTS.kinds} kinds x 3 acts) · ${FOE_COUNTS.bosses} bosses`,
     `${CHARM_EVENT_COUNTS.charms} charms · ${CHARM_EVENT_COUNTS.tonics} tonics · ${CHARM_EVENT_COUNTS.events} omen events`,
     '3 acts x 16 rooms = 48 rooms a run',
+    'CONJUNCTION: 2 planets aligned = every card x2 · RETROGRADE every 4th turn',
   ];
   counts.forEach((line, i) => text(ctx, line, 640, 146 + i * 30, 18, INK.ivory, 'center', true));
   PLANETS.forEach((p, i) => {

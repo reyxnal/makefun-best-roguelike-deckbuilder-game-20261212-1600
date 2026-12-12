@@ -4,7 +4,7 @@
 import { BASE_ENERGY, HAND_SIZE, ECLIPSE_MAX, ECLIPSE_DAMAGE } from './config.js';
 import { cardDef, needsTarget } from './cards.js';
 import { foeDef, bossDef, FOE_KINDS } from './foes.js';
-import { isAligned, turnOrrery, feedEclipse } from './orrery.js';
+import { isAligned, cardAligned, isConjunction, alignedCount, turnOrrery, feedEclipse } from './orrery.js';
 import { hasCharm, healHero } from './state.js';
 
 export function enemySlots(count) {
@@ -24,7 +24,7 @@ export function startCombat(run, nodeType) {
   const rng = run.rng;
   let defs;
   if (nodeType === 'boss') {
-    defs = [bossDef(run.act * 3 + rng.int(0, 2), run.act)];
+    defs = [bossDef(run.act * 4 + rng.int(0, 3), run.act)];
   } else if (nodeType === 'elite') {
     defs = [foeDef(rng.int(0, FOE_KINDS.length - 1), run.act, true)];
     if (rng.chance(0.5)) defs.push(foeDef(rng.int(0, FOE_KINDS.length - 1), run.act));
@@ -39,15 +39,19 @@ export function startCombat(run, nodeType) {
     drawPile: rng.shuffle(run.deck.map((c) => ({ ...c }))),
     hand: [], discard: [], exhaust: [],
     energy: BASE_ENERGY, maxEnergy: BASE_ENERGY,
-    block: hasCharm(run, 'block8') ? 8 : 0,
+    block: hasCharm(run, 'block12') ? 12 : hasCharm(run, 'block8') ? 8 : 0,
     strength: hasCharm(run, 'str1') ? 1 : 0,
     powers: {}, turn: 1, selected: -1,
     floaters: [], flying: null, shake: 0, eclipseFx: 0,
-    alignedDrawn: false, won: false, lost: false, log: [],
+    alignedDrawn: false, conjDrawn: false, meridianUsed: false,
+    won: false, lost: false, log: [],
   };
   if (hasCharm(run, 'energy1')) combat.energy += 1;
-  if (hasCharm(run, 'eclipse15')) feedEclipse(run.orrery, 15);
+  if (hasCharm(run, 'eclipse30')) feedEclipse(run.orrery, 30);
+  else if (hasCharm(run, 'eclipse15')) feedEclipse(run.orrery, 15);
   if (hasCharm(run, 'vuln')) combat.enemies.forEach((e) => { e.vuln = 1; });
+  if (hasCharm(run, 'burnstart')) combat.enemies.forEach((e) => { e.burn = 3; });
+  if (hasCharm(run, 'weakstart')) combat.enemies.forEach((e) => { e.weak = 1; });
   run.combat = combat;
   run.screen = 'combat';
   drawCards(run, HAND_SIZE + (hasCharm(run, 'draw1') ? 1 : 0));
@@ -140,7 +144,8 @@ export function playCard(run, handIdx, targetIdx = -1) {
   const def = cardDef(inst);
   if (def.cost > c.energy) return { ok: false, reason: 'energy' };
   if (needsTarget(def) && (targetIdx < 0 || c.enemies[targetIdx].dead)) return { ok: false, reason: 'target' };
-  const aligned = isAligned(run.orrery, inst.planet);
+  const conjunction = isConjunction(run.orrery);
+  const aligned = cardAligned(run.orrery, inst.planet);
   const mult = aligned ? 2 : 1;
   c.energy -= def.cost;
   c.hand.splice(handIdx, 1);
@@ -149,7 +154,8 @@ export function playCard(run, handIdx, targetIdx = -1) {
   const targets = f.all ? c.enemies.filter((e) => !e.dead)
     : needsTarget(def) ? [c.enemies[targetIdx]] : [];
   if (f.d) {
-    const per = (f.d + c.strength + (aligned && c.powers.orbit ? 3 : 0)) * mult;
+    const per = (f.d + c.strength + (aligned && c.powers.orbit ? 3 : 0)
+      + (conjunction && c.powers.apex ? 4 : 0)) * mult;
     for (const t of targets) for (let h = 0; h < (f.hits || 1); h++) if (!t.dead) damageEnemy(run, t, per);
   }
   for (const t of targets) {
@@ -167,15 +173,18 @@ export function playCard(run, handIdx, targetIdx = -1) {
     let feed = 25 + (hasCharm(run, 'aligned') ? 10 : 0);
     if (c.powers.engine) feed *= 2;
     feedEclipse(run.orrery, feed);
-    floater(run, 330, 90, 'ALIGNED x2', '#f0c96a');
+    floater(run, 330, 90, conjunction ? 'CONJUNCTION x2' : 'ALIGNED x2', '#f0c96a');
     if (c.powers.chorus) drawCards(run, 1);
+    if (c.powers.gyre) { c.block += 4; floater(run, 150, 360, '+4 BLOCK', '#6fb7e8'); }
+    if (c.powers.meridian && !c.meridianUsed) { c.energy += 1; c.meridianUsed = true; }
     if (hasCharm(run, 'drawAligned') && !c.alignedDrawn) { drawCards(run, 1); c.alignedDrawn = true; }
+    if (conjunction && hasCharm(run, 'conjdraw') && !c.conjDrawn) { drawCards(run, 1); c.conjDrawn = true; }
   }
   c.flying = { inst, t: 0, tx: targets[0] ? targets[0].x : 330, ty: targets[0] ? targets[0].y - 40 : 220 };
   if (f.exh || f.pow) c.exhaust.push(inst); else c.discard.push(inst);
   run.stats.cards += 1;
   checkCombatEnd(run);
-  return { ok: true, aligned, name: def.name };
+  return { ok: true, aligned, conjunction, name: def.name };
 }
 
 export function useTonic(run, tonicIdx, targetIdx = -1) {
@@ -194,6 +203,8 @@ export function useTonic(run, tonicIdx, targetIdx = -1) {
   else if (tonic.fx === 'energy') c.energy += value;
   else if (tonic.fx === 'draw') drawCards(run, value);
   else if (tonic.fx === 'eclipse') feedEclipse(run.orrery, value);
+  else if (tonic.fx === 'strength') c.strength += value;
+  else if (tonic.fx === 'vulnall') c.enemies.forEach((e) => { if (!e.dead) e.vuln += value; });
   run.tonics.splice(tonicIdx, 1);
   floater(run, 150, 240, tonic.name.split(' (')[0].toUpperCase(), '#7fc76f');
   checkCombatEnd(run);
@@ -212,7 +223,7 @@ export function triggerEclipse(run) {
     if (e.dead) continue;
     if (e.intent && e.intent.kind !== 'stunned') erased += 1;
     e.intent = { kind: 'stunned', value: 0, label: '☀ ECLIPSED' };
-    damageEnemy(run, e, ECLIPSE_DAMAGE);
+    damageEnemy(run, e, ECLIPSE_DAMAGE + (c.powers.umbra ? 12 : 0));
   }
   floater(run, 640, 140, 'ECLIPSE — ALL INTENTS ERASED', '#f4ecd8');
   return { ok: true, erased };
@@ -225,7 +236,7 @@ export function endTurn(run) {
   // Starburn ticks, then each living foe executes the intent it showed.
   for (const e of c.enemies) {
     if (e.dead) continue;
-    if (e.burn > 0) { damageEnemy(run, e, e.burn); e.burn = Math.max(0, e.burn - 1); }
+    if (e.burn > 0) { damageEnemy(run, e, e.burn + (c.powers.starfall ? 2 : 0)); e.burn = Math.max(0, e.burn - 1); }
     if (e.dead || c.lost) continue;
     const intent = e.intent;
     executed.push(`${e.name}:${intent.kind}`);
@@ -243,7 +254,8 @@ export function endTurn(run) {
   c.turn += 1;
   c.block = 0;
   c.energy = c.maxEnergy + (c.powers.motion ? 1 : 0);
-  c.alignedDrawn = false;
+  c.alignedDrawn = false; c.conjDrawn = false; c.meridianUsed = false;
+  if (hasCharm(run, 'strturn') && c.turn % 3 === 0) c.strength += 1;
   if (c.heroWeak > 0) c.heroWeak -= 1;
   if (c.powers.heart) c.block += 4;
   if (hasCharm(run, 'block4turn') && c.turn % 2 === 0) c.block += 4;
@@ -252,7 +264,8 @@ export function endTurn(run) {
   if (c.powers.horizon) c.enemies.forEach((e) => { if (!e.dead) e.burn += 2; });
   c.discard.push(...c.hand);
   c.hand = [];
-  drawCards(run, HAND_SIZE + (c.powers.lens ? 1 : 0));
+  drawCards(run, HAND_SIZE + (c.powers.lens ? 1 : 0)
+    + (c.powers.tide && alignedCount(run.orrery) > 0 ? 1 : 0));
   for (const e of c.enemies) {
     if (e.dead) continue;
     e.block = 0;

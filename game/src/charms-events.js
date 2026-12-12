@@ -1,5 +1,5 @@
-// charms-events.js — 48 charms (16 keepsakes attuned to each planet),
-// 18 tonics (6 brews x 3 planets), and 36 omen events (12 scenes told
+// charms-events.js — 72 charms (24 keepsakes attuned to each planet),
+// 24 tonics (8 brews x 3 planets), and 54 omen events (18 scenes told
 // under each planet's light, with different prices and gifts).
 import { PLANETS } from './config.js';
 
@@ -20,6 +20,14 @@ const CHARM_BASES = [
   ['Orbit Pendant', 'drawAligned', 'First aligned card each turn draws 1.'],
   ['Dome Shard', 'shop', 'Shop prices are 20% lower.'],
   ['Midnight Crown', 'bossheal', 'Heal 20 HP after each boss.'],
+  ['Aegis of Ages', 'block12', 'Start each combat with 12 Block.'],
+  ['Ember Sigil', 'burnstart', 'Foes start combat with 3 Starburn.'],
+  ['Umbral Veil', 'weakstart', 'Foes start combat Weak 1.'],
+  ['Conjunction Bell', 'conjdraw', 'First Conjunction card each turn draws 1.'],
+  ['Pilgrim\'s Flask', 'heal6', 'Heal 6 HP after each combat.'],
+  ['Elite Hunter\'s Mark', 'goldelite', 'Elites and bosses pay +30 gold.'],
+  ['Second Eclipse', 'eclipse30', 'Eclipse meter starts at 30.'],
+  ['Gyre Pendant', 'strturn', 'Gain 1 Strength every 3rd turn.'],
 ];
 
 export const CHARMS = [];
@@ -36,6 +44,8 @@ const TONIC_BASES = [
   ['Comet Draught', 'energy', 2, 'Gain 2 Energy.'],
   ['Clarity Phial', 'draw', 3, 'Draw 3 cards.'],
   ['Eclipse Essence', 'eclipse', 40, 'Fill Eclipse meter by 40.'],
+  ['Giant\'s Draught', 'strength', 2, 'Gain 2 Strength.'],
+  ['Shattering Phial', 'vulnall', 2, 'All foes gain 2 Vulnerable.'],
 ];
 
 export const TONICS = [];
@@ -60,6 +70,12 @@ const EVENT_SCENES = [
   ['Moth Parliament', 'A parliament of moths debates your future in whispers of wing-dust.', 'Listen closely', { upgrade: 1 }, 'Wave them off', { gold: 25 }],
   ['The Midnight Market Stall', 'No vendor. A sign: "Pay what the night is worth." The shelves are full.', 'Pay 60 gold', { gold: -60, charm: 1, tonic: 1 }, 'Take nothing', { heal: 6 }],
   ['Door of Small Hours', 'A door stands alone in the corridor, ticking. Behind it: one extra hour.', 'Step through', { maxhp: 5, hp: -5 }, 'Lock it and leave', { gold: 35 }],
+  ['The Conjunction Fair', 'Three moons share one stall. Every price is written three times, none alike.', 'Buy the triple charm', { gold: -70, charm: 1 }, 'Watch the planets haggle', { heal: 8 }],
+  ['Retrograde Confessional', 'A booth where yesterday\'s sins can be unsaid, for a small fee of tomorrow.', 'Confess backwards', { hp: -4, upgrade: 1 }, 'Keep your sins', { gold: 30 }],
+  ['The Starving Observatory', 'The dome is hungry. It eats light, coins, and occasionally astronomers.', 'Feed it 40 gold', { gold: -40, card: 1 }, 'Feed it a memory', { hp: -6, maxhp: 7 }],
+  ['Widow of the Meridian', 'She keeps the noon line swept and sells bottled alignments by the dram.', 'Buy a bottled alignment', { gold: -45, tonic: 1 }, 'Help her sweep', { heal: 14 }],
+  ['The Brass Menagerie', 'Clockwork beasts pace in cages of light. One cage stands open and warm.', 'Step into the open cage', { charm: 1, hp: -8 }, 'Wind the smallest beast', { gold: 50 }],
+  ['A Letter From Next Turn', 'Sealed with your own handwriting: "Do not trust the forecast. Trust it twice."', 'Open it now', { card: 1, hp: -3 }, 'Burn it unread', { upgrade: 1 }],
 ];
 
 export const EVENTS = [];

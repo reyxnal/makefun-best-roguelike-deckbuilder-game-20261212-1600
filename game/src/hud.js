@@ -2,7 +2,7 @@
 // regions), the top bar, and the big readable cards of the hand.
 import { INK, PLANETS, ACT_NAMES } from './config.js';
 import { cardDef, cardText } from './cards.js';
-import { isAligned } from './orrery.js';
+import { cardAligned } from './orrery.js';
 
 export const regions = [];
 export function resetRegions() { regions.length = 0; }
@@ -86,7 +86,7 @@ export function drawTopBar(ctx, run) {
 export function drawCard(ctx, x, y, w, h, inst, run, opts = {}) {
   const def = cardDef(inst);
   const planet = PLANETS[inst.planet];
-  const aligned = run && isAligned(run.orrery, inst.planet);
+  const aligned = run && cardAligned(run.orrery, inst.planet);
   const { selected = false, affordable = true, dim = false } = opts;
   ctx.save();
   if (dim || !affordable) ctx.globalAlpha = 0.55;

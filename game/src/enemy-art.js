@@ -8,7 +8,7 @@ import { rr } from './hud.js';
 
 const ACT_PALETTE = [
   ['#8b98d8', '#46539a', '#c7d2ff'],
-  ['#d9a84e', '#8a6425', '#ffe1a0'],
+  ['#c98f4e', '#5f3d1c', '#ffd9a0'],
   ['#c49af0', '#6a4a9e', '#ecd9ff'],
 ];
 
@@ -461,8 +461,15 @@ export function drawEnemyBody(ctx, e, t) {
   const pal = ACT_PALETTE[e.act] || ACT_PALETTE[0];
   ctx.save();
   if (e.dead) ctx.globalAlpha = 0.18;
-  ctx.fillStyle = 'rgba(0,0,0,0.45)';
-  ctx.beginPath(); ctx.ellipse(x, e.y + 80 * s, 56 * s, 12, 0, 0, Math.PI * 2); ctx.fill();
+  // Soft contact shadow with a faint brass floor reflection.
+  const shadow = ctx.createRadialGradient(x, e.y + 80 * s, 4, x, e.y + 80 * s, 62 * s);
+  shadow.addColorStop(0, 'rgba(0,0,0,0.55)');
+  shadow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = shadow;
+  ctx.beginPath(); ctx.ellipse(x, e.y + 80 * s, 62 * s, 14, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(240,201,106,0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(x, e.y + 80 * s, 46 * s, 9, 0, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
   if (e.shape === 'wraith') drawWraith(ctx, x, y, s, pal, t);
   else if (e.shape === 'statue') drawStatue(ctx, x, y, s, pal, t, false);
   else if (e.shape === 'golem') drawStatue(ctx, x, y, s, pal, t, true);
@@ -476,6 +483,13 @@ export function drawEnemyBody(ctx, e, t) {
   else if (e.shape === 'jelly') drawJelly(ctx, x, y, s, pal, t);
   else if (e.shape === 'hound') drawHound(ctx, x, y, s, pal, t);
   else drawFigure(ctx, x, y, s, pal, t);
+  // Rim light from the orrery side, so bodies lift off the navy.
+  ctx.strokeStyle = 'rgba(255,233,168,0.5)';
+  ctx.lineWidth = 3 * s;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(x, y, 54 * s, Math.PI * 0.95, Math.PI * 1.45);
+  ctx.stroke();
   if (e.flash > 0) {
     ctx.globalAlpha = e.flash * 0.55;
     ctx.fillStyle = '#ffffff';

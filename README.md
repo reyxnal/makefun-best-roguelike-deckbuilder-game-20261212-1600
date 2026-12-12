@@ -11,17 +11,20 @@ golden **Aurel**, silver-blue **Mirea**, copper **Thren** — circle the orrery
 at different speeds. Every card is attuned to one planet; play it while that
 planet crosses the alignment arc at the top of the dial and it lands for
 **x2** and feeds the eclipse meter. The forecast always shows next turn's
-alignment, so every hand is a timing puzzle. Fill the meter and trigger an
-**Eclipse**: every enemy intent is erased and all foes burn.
+alignment, so every hand is a timing puzzle. Two planets in the arc at once
+is a **Conjunction** — every attunement lands x2 — and every fourth turn the
+instrument runs **Retrograde**, stepping the planets backwards. Fill the
+meter and trigger an **Eclipse**: every enemy intent is erased and all
+foes burn.
 
 ## The night in numbers
 
-- **180 cards (360 forms)** — 60 designs attuned to each of the 3 planets, every card with an upgraded form
-- **72 foes** — 24 kinds returning stronger (plain, Gilded, Eclipsed) across 3 acts
-- **9 bosses** — three guarding each act, enraging at half health
-- **48 charms** — passive keepsakes attuned to each planet
-- **36 omen events** — 12 scenes told under each planet's light, with different prices
-- **18 tonics**, and **3 acts x 16 rooms** of branching map: foes, elites, omens, rest, shops, boss
+- **270 cards (540 forms)** — 90 designs attuned to each of the 3 planets, every card with an upgraded form
+- **108 foes** — 36 kinds returning stronger (plain, Gilded, Eclipsed) across 3 acts
+- **12 bosses** — four guarding each act, enraging at half health
+- **72 charms** — passive keepsakes attuned to each planet
+- **54 omen events** — 18 scenes told under each planet's light, with different prices
+- **24 tonics**, and **3 acts x 16 rooms** of branching map: foes, elites, omens, rest, shops, boss
 
 ## How to play
 

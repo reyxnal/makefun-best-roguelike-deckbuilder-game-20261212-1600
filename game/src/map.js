@@ -57,8 +57,9 @@ export function finishRoom(run) {
 export function makeReward(run, nodeType) {
   const gold = nodeType === 'boss' ? run.rng.int(90, 130)
     : nodeType === 'elite' ? run.rng.int(45, 75) : run.rng.int(18, 38);
-  gainGold(run, gold);
-  if (hasCharm(run, 'heal4')) healHero(run, 4);
+  gainGold(run, gold + (nodeType !== 'combat' && hasCharm(run, 'goldelite') ? 30 : 0));
+  if (hasCharm(run, 'heal6')) healHero(run, 6);
+  else if (hasCharm(run, 'heal4')) healHero(run, 4);
   const reward = {
     gold,
     cards: [randomCardInst(run), randomCardInst(run), randomCardInst(run)],

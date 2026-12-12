@@ -1,5 +1,5 @@
-// cards.js — 60 card designs, each attuned to Aurel, Mirea, or Thren:
-// 180 cards in the pool, and every one has an upgraded form (360 forms).
+// cards.js — 90 card designs, each attuned to Aurel, Mirea, or Thren:
+// 270 cards in the pool, and every one has an upgraded form (540 forms).
 // Effect keys: d damage, b block, r draw, e energy, s starburn (damage over
 // time), v vulnerable, w weak, h heal, hits, all = every foe, exh = exhaust,
 // pow = a lasting power, str = strength. Attunement adds the planet's gift.
@@ -31,6 +31,18 @@ export const CARD_DESIGNS = [
   ['Retrograde Feint', A, 0, { d: 3, r: 1 }],
   ['Iron Astrolabe', A, 1, { d: 7, b: 3 }],
   ['Final Transit', A, 3, { d: 26, exh: 1 }],
+  ['Aphelion Lunge', A, 1, { d: 6, r: 1, w: 1 }],
+  ['Brass Comet', A, 2, { d: 8, hits: 2 }],
+  ['Umbral Sickle', A, 1, { d: 7, s: 2 }],
+  ['Zenith Hammer', A, 3, { d: 20, v: 2 }],
+  ['Meteor Shower', A, 2, { d: 4, all: 1, hits: 2 }],
+  ['Parallax Cut', A, 0, { d: 3, w: 1 }],
+  ['Solar Prominence', A, 2, { d: 10, s: 5, exh: 1 }],
+  ['Iron Meridian', A, 1, { d: 5, b: 6 }],
+  ['Starfall Salvo', A, 1, { d: 2, hits: 4 }],
+  ['Midnight Guillotine', A, 2, { d: 15, exh: 1 }],
+  ['Comet Tail Lash', A, 1, { d: 6, all: 1 }],
+  ['Ecliptic Rend', A, 2, { d: 12, w: 2 }],
   ['Lens Polish', S, 1, { b: 8 }],
   ['Star Chart', S, 1, { r: 2 }],
   ['Brass Shielding', S, 2, { b: 14 }],
@@ -57,6 +69,18 @@ export const CARD_DESIGNS = [
   ['Patient Astronomer', S, 1, { b: 5, h: 3 }],
   ['Midnight Signal', S, 2, { d: 8, all: 1, w: 1 }],
   ['Dome Shutters', S, 1, { b: 11, exh: 1 }],
+  ['Conjunction Prayer', S, 1, { r: 2, e: 1, exh: 1 }],
+  ['Retrograde Step', S, 0, { b: 5, r: 1 }],
+  ['Nebula Veil', S, 2, { b: 9, s: 3, all: 1 }],
+  ['Astral Mend', S, 1, { h: 8, b: 4, exh: 1 }],
+  ['Gearheart Mantra', S, 1, { str: 1, b: 5 }],
+  ['Starlight Reserve', S, 2, { e: 3, exh: 1 }],
+  ['Occultation', S, 2, { w: 3, all: 1 }],
+  ['Lens of Ages', S, 1, { v: 3 }],
+  ['Quiet Constellation', S, 1, { b: 7, h: 4 }],
+  ['Ephemeris', S, 0, { r: 2, exh: 1 }],
+  ['Brass Aegis', S, 3, { b: 22, exh: 1 }],
+  ['Comet Blessing', S, 1, { s: 4, r: 1 }],
   ['Orbit of Blades', P, 2, { pow: 'orbit' }],
   ['Great Lens', P, 1, { pow: 'lens' }],
   ['Brass Heart', P, 2, { pow: 'heart' }],
@@ -67,6 +91,12 @@ export const CARD_DESIGNS = [
   ['Moonlit Regeneration', P, 2, { pow: 'regen' }],
   ['Planetary Chorus', P, 2, { pow: 'chorus' }],
   ['Event Horizon', P, 3, { pow: 'horizon' }],
+  ['Gyroscope Ward', P, 1, { pow: 'gyre' }],
+  ['Tidal Orrery', P, 2, { pow: 'tide' }],
+  ['Umbral Engine', P, 2, { pow: 'umbra' }],
+  ['Meridian Heart', P, 1, { pow: 'meridian' }],
+  ['Starfall Covenant', P, 2, { pow: 'starfall' }],
+  ['Apex Conjunction', P, 3, { pow: 'apex' }],
 ];
 
 export const POWER_TEXT = {
@@ -80,6 +110,12 @@ export const POWER_TEXT = {
   regen: 'Heal 3 HP each turn.',
   chorus: 'Aligned cards also draw 1.',
   horizon: 'Foes start each turn with 2 Starburn.',
+  gyre: 'Aligned cards also gain 4 Block.',
+  tide: 'Draw 1 at turn start if a planet aligns.',
+  umbra: 'Eclipse deals +12 damage.',
+  meridian: 'First aligned card each turn gains 1 Energy.',
+  starfall: 'Starburn ticks deal +2 damage.',
+  apex: 'Conjunction cards deal +4 damage.',
 };
 
 function attunedFx(fx, planetId) {
@@ -100,8 +136,8 @@ function upgradedFx(fx) {
   return out;
 }
 
-// The full pool: 60 designs x 3 planets = 180 cards, each with an upgraded
-// form, so 360 forms in total. A card instance is { design, planet, up }.
+// The full pool: 90 designs x 3 planets = 270 cards, each with an upgraded
+// form, so 540 forms in total. A card instance is { design, planet, up }.
 export const CARD_POOL = [];
 CARD_DESIGNS.forEach(([name, type, cost, fx], design) => {
   PLANETS.forEach((planet, p) => {
@@ -146,7 +182,7 @@ export function starterDeck() {
   // design indexes: Comet Lance, Brass Meridian, Lens Polish, Star Chart
   const deck = [];
   const add = (design, planet, n) => { for (let i = 0; i < n; i++) deck.push({ design, planet, up: false }); };
-  add(0, 0, 3); add(1, 1, 2); add(24, 1, 3); add(25, 2, 1); add(15, 0, 1);
+  add(0, 0, 3); add(1, 1, 2); add(36, 1, 3); add(37, 2, 1); add(15, 0, 1);
   return deck;
 }
 

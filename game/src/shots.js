@@ -13,9 +13,9 @@ function richHero(run, act) {
   run.tonics = [TONICS[0], TONICS[4]];
   const extra = [
     { design: 2, planet: 0, up: true }, { design: 9, planet: 2, up: false },
-    { design: 26, planet: 1, up: false }, { design: 50, planet: 0, up: false },
-    { design: 13, planet: 2, up: true }, { design: 33, planet: 1, up: false },
-    { design: 6, planet: 0, up: false }, { design: 42, planet: 2, up: false },
+    { design: 38, planet: 1, up: false }, { design: 74, planet: 0, up: false },
+    { design: 13, planet: 2, up: true }, { design: 45, planet: 1, up: false },
+    { design: 6, planet: 0, up: false }, { design: 54, planet: 2, up: false },
   ];
   run.deck.push(...extra);
 }
@@ -23,7 +23,10 @@ function richHero(run, act) {
 export function applyShot(run, shot) {
   if (shot === 'cover') {
     richHero(run, 1);
-    run.orrery.angles = [20, 30, 300]; // Aurel + Mirea aligned now, Thren aligns next turn
+    // Aurel aligned now; Mirea + Thren land together next turn, so the
+    // forecast promises a CONJUNCTION — the planning decision on show.
+    run.orrery.angles = [20, 285, 300];
+    run.orrery.turns = 1;
     run.orrery.eclipse = 85;
     startCombat(run, 'combat');
     // Guarantee exactly three foes with three different intents.
@@ -44,9 +47,9 @@ export function applyShot(run, shot) {
     c.enemies[0].burn = 4;
     c.hand = [
       { design: 0, planet: 0, up: false },   // Comet Lance of Aurel — aligned x2
-      { design: 24, planet: 1, up: false },  // Lens Polish of Mirea — aligned x2
+      { design: 1, planet: 0, up: false },   // Brass Meridian of Aurel — aligned x2
       { design: 9, planet: 2, up: false },   // Solar Flare of Thren
-      { design: 25, planet: 2, up: true },   // Star Chart of Thren+
+      { design: 37, planet: 2, up: true },   // Star Chart of Thren+
       { design: 14, planet: 2, up: false },  // Supernova of Thren
     ];
     c.energy = 3; c.maxEnergy = 3; c.block = 9; c.turn = 4;
@@ -83,9 +86,9 @@ export function applyShot(run, shot) {
     run.stats = { kills: 9, cards: 3, rooms: 11, startedAt: Date.now() };
     makeReward(run, 'elite');
     run.reward.cards = [
-      { design: 50, planet: 0, up: false },
+      { design: 74, planet: 0, up: false },
       { design: 5, planet: 2, up: true },
-      { design: 38, planet: 1, up: false },
+      { design: 50, planet: 1, up: false },
     ];
     run.reward.charm = CHARMS[20];
     run.reward.tonic = TONICS[9];
@@ -93,9 +96,10 @@ export function applyShot(run, shot) {
   } else if (shot === 'boss') {
     richHero(run, 2);
     run.hp = 38;
-    // Aurel + Mirea aligned (3 of 5 hand cards land x2), Thren away —
-    // a believable hand, not a staged five-of-five.
+    // Aurel + Mirea aligned = CONJUNCTION, so every card in hand lands
+    // x2 under the banner; the eclipse has just erased the boss intent.
     run.orrery.angles = [350, 20, 140];
+    run.orrery.turns = 2;
     run.orrery.eclipse = 100;
     startCombat(run, 'boss');
     const c = run.combat;
@@ -107,9 +111,9 @@ export function applyShot(run, shot) {
     boss.burn = 6; boss.vuln = 2;
     c.hand = [
       { design: 3, planet: 0, up: true },
-      { design: 26, planet: 1, up: false },
+      { design: 38, planet: 1, up: false },
       { design: 17, planet: 2, up: false },
-      { design: 31, planet: 1, up: false },
+      { design: 43, planet: 1, up: false },
       { design: 23, planet: 2, up: false },
     ];
     c.energy = 3; c.block = 12; c.turn = 7;
