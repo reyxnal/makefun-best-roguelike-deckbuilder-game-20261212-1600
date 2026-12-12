@@ -9,6 +9,7 @@ import { CHARM_EVENT_COUNTS } from './charms-events.js';
 import { forecast, isAligned } from './orrery.js';
 import { reachableNodes } from './state.js';
 import { resetRegions, addRegion, rr, panel, text, wrap, button, drawTopBar, drawCard } from './hud.js';
+import { drawEnemyBody } from './enemy-art.js';
 
 const STARS = Array.from({ length: 170 }, (_, i) => ({
   x: (i * 733) % W, y: (i * 389) % H, r: (i % 3) * 0.7 + 0.6, tw: i * 0.7,
@@ -54,7 +55,7 @@ export function drawOrrery(ctx, run, cx, cy, scale, t) {
   ctx.globalAlpha = 0.75 + 0.25 * Math.sin(t / 300);
   ctx.stroke();
   ctx.globalAlpha = 1;
-  text(ctx, 'ALIGNMENT', cx, cy - rOut - 16 * scale, 13 * scale + 3, INK.brassHi, 'center', true);
+  text(ctx, 'ALIGNMENT', cx, cy - rOut - 34 * scale, 13 * scale + 3, INK.brassHi, 'center', true);
   // Brass rings, spokes, and the central sun.
   for (const p of PLANETS) {
     ctx.beginPath(); ctx.arc(cx, cy, p.ring * scale, 0, Math.PI * 2);
@@ -86,116 +87,22 @@ export function drawOrrery(ctx, run, cx, cy, scale, t) {
     ctx.shadowBlur = 0;
     ctx.beginPath(); ctx.arc(px - p.size * 0.35 * scale, py - p.size * 0.35 * scale, p.size * 0.32 * scale, 0, Math.PI * 2);
     ctx.fillStyle = p.glow; ctx.fill();
-    text(ctx, p.name.toUpperCase(), px + Math.cos(a) * (p.size * scale + 15), py + Math.sin(a) * (p.size * scale + 15), 12, aligned ? INK.brassHi : INK.muted, 'center', true);
+    // Labels ride a tangential offset per planet (Aurel right, Mirea left,
+    // Thren out) on a dark pill, so two aligned planets never collide with
+    // each other or with the ALIGNMENT caption at the top of the dial.
+    const tangent = [54, -54, 0][i] * scale;
+    const lx = px + Math.cos(a) * (p.size * scale + 18) - Math.sin(a) * tangent;
+    const ly = py + Math.sin(a) * (p.size * scale + 18) + Math.cos(a) * tangent;
+    ctx.strokeStyle = 'rgba(240,201,106,0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(lx, ly); ctx.stroke();
+    ctx.font = '700 12px Georgia, serif';
+    const lw = ctx.measureText(p.name.toUpperCase()).width + 14;
+    rr(ctx, lx - lw / 2, ly - 10, lw, 20, 10);
+    ctx.fillStyle = 'rgba(7,10,28,0.88)'; ctx.fill();
+    ctx.strokeStyle = aligned ? INK.brassHi : INK.line; ctx.lineWidth = 1.5; ctx.stroke();
+    text(ctx, p.name.toUpperCase(), lx, ly + 1, 12, aligned ? INK.brassHi : INK.muted, 'center', true);
   });
-}
-
-const ACT_PALETTE = [
-  ['#7a86c9', '#4a5596'], ['#c9973f', '#8a6425'], ['#b48ce8', '#6a4a9e'],
-];
-
-function drawEnemy(ctx, e, t) {
-  const s = e.boss ? 1.45 : 1;
-  const bob = Math.sin(t / 480 + e.x) * 4;
-  const x = e.x, y = e.y + bob;
-  const [body, dark] = ACT_PALETTE[e.act] || ACT_PALETTE[0];
-  ctx.save();
-  if (e.dead) ctx.globalAlpha = 0.18;
-  ctx.fillStyle = 'rgba(0,0,0,0.4)';
-  ctx.beginPath(); ctx.ellipse(x, e.y + 78 * s, 52 * s, 12, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = body;
-  ctx.strokeStyle = dark;
-  ctx.lineWidth = 3;
-  const flap = Math.sin(t / 160 + e.x) * 10;
-  if (e.shape === 'moth' || e.shape === 'bird') {
-    for (const dir of [-1, 1]) {
-      ctx.beginPath();
-      ctx.ellipse(x + dir * 42 * s, y - 18 * s - flap * 0.4, 40 * s, 20 * s, dir * 0.6, 0, Math.PI * 2);
-      ctx.fillStyle = dark; ctx.fill();
-    }
-    ctx.fillStyle = body;
-    ctx.beginPath(); ctx.ellipse(x, y, 24 * s, 38 * s, 0, 0, Math.PI * 2); ctx.fill();
-  } else if (e.shape === 'statue' || e.shape === 'golem') {
-    rr(ctx, x - 36 * s, y - 52 * s, 72 * s, 104 * s, 14); ctx.fill(); ctx.stroke();
-    rr(ctx, x - 52 * s, y - 20 * s, 18 * s, 62 * s, 8); ctx.fill();
-    rr(ctx, x + 34 * s, y - 20 * s, 18 * s, 62 * s, 8); ctx.fill();
-    ctx.fillStyle = INK.brass;
-    ctx.fillRect(x - 36 * s, y - 58 * s, 72 * s, 10 * s);
-  } else if (e.shape === 'orb' || e.shape === 'orrery') {
-    ctx.beginPath(); ctx.arc(x, y, 40 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = INK.brass; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(x, y, 62 * s, 18 * s, -0.4, 0, Math.PI * 2); ctx.stroke();
-    if (e.shape === 'orrery') {
-      PLANETS.forEach((p, i) => {
-        const a = t / 700 + i * 2.1;
-        ctx.beginPath();
-        ctx.arc(x + Math.cos(a) * 62 * s, y + Math.sin(a) * 18 * s, 8, 0, Math.PI * 2);
-        ctx.fillStyle = p.color; ctx.fill();
-      });
-    }
-  } else if (e.shape === 'crab' || e.shape === 'beetle') {
-    ctx.beginPath(); ctx.ellipse(x, y + 8 * s, 48 * s, 34 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    for (const dir of [-1, 1]) {
-      ctx.beginPath(); ctx.arc(x + dir * 58 * s, y - 16 * s, 17 * s, 0, Math.PI * 2);
-      ctx.fillStyle = dark; ctx.fill();
-      ctx.strokeStyle = dark; ctx.lineWidth = 5;
-      for (let leg = 0; leg < 3; leg++) {
-        ctx.beginPath();
-        ctx.moveTo(x + dir * 40 * s, y + (16 + leg * 12) * s);
-        ctx.lineTo(x + dir * 66 * s, y + (34 + leg * 12) * s);
-        ctx.stroke();
-      }
-    }
-  } else if (e.shape === 'serpent') {
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath();
-      ctx.arc(x + Math.sin(t / 300 + i) * 14, y + 44 * s - i * 26 * s, (30 - i * 4) * s, 0, Math.PI * 2);
-      ctx.fillStyle = i % 2 ? dark : body; ctx.fill();
-    }
-  } else if (e.shape === 'jelly') {
-    ctx.beginPath(); ctx.arc(x, y - 6 * s, 42 * s, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = body; ctx.lineWidth = 5;
-    for (let i = -2; i <= 2; i++) {
-      ctx.beginPath();
-      ctx.moveTo(x + i * 16 * s, y - 4 * s);
-      ctx.quadraticCurveTo(x + i * 20 * s + Math.sin(t / 200 + i) * 6, y + 34 * s, x + i * 14 * s, y + 58 * s);
-      ctx.stroke();
-    }
-  } else if (e.shape === 'hound') {
-    ctx.beginPath(); ctx.ellipse(x, y + 12 * s, 52 * s, 28 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x - 52 * s, y - 14 * s, 22 * s, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(x - 66 * s, y - 30 * s); ctx.lineTo(x - 58 * s, y - 52 * s); ctx.lineTo(x - 46 * s, y - 32 * s);
-    ctx.closePath(); ctx.fillStyle = dark; ctx.fill();
-    ctx.fillRect(x - 38 * s, y + 30 * s, 10 * s, 34 * s);
-    ctx.fillRect(x + 28 * s, y + 30 * s, 10 * s, 34 * s);
-  } else { // figure / wraith: hooded astronomer-ghost
-    ctx.beginPath();
-    ctx.moveTo(x, y - 58 * s);
-    ctx.quadraticCurveTo(x + 42 * s, y - 30 * s, x + 34 * s, y + 56 * s);
-    ctx.lineTo(x - 34 * s, y + 56 * s);
-    ctx.quadraticCurveTo(x - 42 * s, y - 30 * s, x, y - 58 * s);
-    ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x, y - 30 * s, 20 * s, 0, Math.PI * 2);
-    ctx.fillStyle = INK.dark; ctx.fill();
-  }
-  // Glowing eyes.
-  ctx.fillStyle = '#ffd97a';
-  ctx.shadowColor = '#ffd97a'; ctx.shadowBlur = 8;
-  const eyeY = e.shape === 'hound' ? y - 18 * s : y - 26 * s;
-  const eyeX = e.shape === 'hound' ? x - 58 * s : x;
-  for (const dir of [-1, 1]) {
-    ctx.beginPath(); ctx.arc(eyeX + dir * 10 * s, eyeY, 3.4 * s, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.shadowBlur = 0;
-  if (e.flash > 0) {
-    ctx.globalAlpha = e.flash * 0.55;
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(x, y, 56 * s, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1;
-    e.flash = Math.max(0, e.flash - 0.06);
-  }
-  ctx.restore();
 }
 
 function drawIntent(ctx, e) {
@@ -256,8 +163,13 @@ function drawHero(ctx, run, t) {
   const x = 118, y = 316;
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
   ctx.beginPath(); ctx.ellipse(x, y + 96, 52, 12, 0, 0, Math.PI * 2); ctx.fill();
-  // The astronomer: navy robe, brass telescope, star chart.
-  ctx.fillStyle = '#2c3a7d';
+  // The astronomer: star-speckled navy robe with brass trim, pointed
+  // moon hat, scarf, chart scroll, and a tripod telescope.
+  const robe = ctx.createLinearGradient(x - 44, y - 66, x + 44, y + 92);
+  robe.addColorStop(0, '#42529e');
+  robe.addColorStop(0.55, '#2c3a7d');
+  robe.addColorStop(1, '#1a2450');
+  ctx.fillStyle = robe;
   ctx.beginPath();
   ctx.moveTo(x, y - 66);
   ctx.quadraticCurveTo(x + 44, y - 34, x + 38, y + 92);
@@ -265,18 +177,80 @@ function drawHero(ctx, run, t) {
   ctx.quadraticCurveTo(x - 44, y - 34, x, y - 66);
   ctx.fill();
   ctx.strokeStyle = INK.brass; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = 'rgba(244,236,216,0.9)';
+  for (let i = 0; i < 16; i++) {
+    const sx = x + ((i * 47) % 61) - 30;
+    const sy = y - 18 + ((i * 61) % 96);
+    ctx.beginPath(); ctx.arc(sx, sy, i % 4 === 0 ? 2.4 : 1.4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.strokeStyle = INK.brassHi; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x - 36, y + 82); ctx.lineTo(x + 36, y + 82); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y - 58); ctx.lineTo(x, y + 82);
+  ctx.strokeStyle = 'rgba(240,201,106,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+  // Belt with a planet buckle, teal scarf.
+  ctx.fillStyle = '#5a3d16';
+  ctx.fillRect(x - 34, y + 26, 68, 11);
+  ctx.beginPath(); ctx.arc(x, y + 31, 8, 0, Math.PI * 2);
+  ctx.fillStyle = INK.brassHi; ctx.fill();
+  ctx.strokeStyle = INK.brassLo; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#2e7d7b';
+  ctx.beginPath();
+  ctx.moveTo(x - 18, y - 30); ctx.lineTo(x + 18, y - 30);
+  ctx.lineTo(x + 8, y + 2); ctx.lineTo(x - 8, y + 2);
+  ctx.closePath(); ctx.fill();
+  // Face, beard, pointed hat with a crescent.
   ctx.beginPath(); ctx.arc(x, y - 44, 21, 0, Math.PI * 2);
   ctx.fillStyle = '#e8c39a'; ctx.fill();
-  ctx.fillStyle = INK.navy2;
-  ctx.beginPath(); ctx.arc(x, y - 56, 22, Math.PI, 0); ctx.closePath(); ctx.fill();
-  text(ctx, '☾', x, y - 66, 16, INK.brassHi, 'center', true);
+  ctx.strokeStyle = INK.brassLo; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#1c1633';
+  for (const dir of [-1, 1]) {
+    ctx.beginPath(); ctx.arc(x + dir * 7, y - 46, 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.moveTo(x - 13, y - 34);
+  ctx.quadraticCurveTo(x, y - 6, x + 13, y - 34);
+  ctx.quadraticCurveTo(x, y - 24, x - 13, y - 34);
+  ctx.fillStyle = INK.ivoryDim; ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x - 26, y - 56);
+  ctx.quadraticCurveTo(x - 6, y - 108, x + 26, y - 96);
+  ctx.quadraticCurveTo(x + 12, y - 76, x + 26, y - 56);
+  ctx.closePath();
+  ctx.fillStyle = INK.navy2; ctx.fill();
+  ctx.strokeStyle = INK.brass; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = INK.brass;
+  ctx.beginPath(); ctx.ellipse(x, y - 55, 30, 7, 0, 0, Math.PI * 2); ctx.fill();
+  text(ctx, '☾', x + 24, y - 96, 17, INK.brassHi, 'center', true);
+  // Chart scroll in the left hand.
+  ctx.save();
+  ctx.translate(x - 44, y + 22);
+  ctx.rotate(0.35);
+  ctx.fillStyle = INK.ivory;
+  rr(ctx, -10, -26, 20, 52, 6); ctx.fill();
+  ctx.strokeStyle = INK.brassLo; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = INK.brass;
+  ctx.beginPath(); ctx.arc(0, -8, 7, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-6, 8); ctx.lineTo(6, 8); ctx.moveTo(-6, 16); ctx.lineTo(6, 16); ctx.stroke();
+  ctx.restore();
+  // Telescope on a tripod, aimed at the orrery.
+  ctx.strokeStyle = INK.brassLo; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  for (const dx of [-16, 0, 16]) {
+    ctx.beginPath(); ctx.moveTo(x + 52, y + 18); ctx.lineTo(x + 52 + dx, y + 92); ctx.stroke();
+  }
   ctx.save();
   ctx.translate(x + 34, y - 6);
   ctx.rotate(-0.5);
-  ctx.fillStyle = INK.brass;
+  const tube = ctx.createLinearGradient(0, -8, 0, 8);
+  tube.addColorStop(0, INK.brassHi);
+  tube.addColorStop(0.5, INK.brass);
+  tube.addColorStop(1, INK.brassLo);
+  ctx.fillStyle = tube;
   ctx.fillRect(0, -6, 62, 12);
   ctx.fillStyle = INK.brassHi;
   ctx.fillRect(52, -8, 12, 16);
+  ctx.fillRect(14, -8, 6, 16);
+  ctx.fillStyle = '#9fd0e8';
+  ctx.beginPath(); ctx.ellipse(64, 0, 3, 7, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   text(ctx, 'THE ASTRONOMER', x, y + 112, 13, INK.muted, 'center', true);
   if (c && c.block > 0) {
@@ -312,7 +286,7 @@ function drawCombat(ctx, run, t, mouse) {
   button(ctx, 490, 430, 168, 38, frac >= 1 ? '☀ ECLIPSE!' : 'Eclipse charging', 'eclipse', null,
     { disabled: frac < 1, fill: '#6a4a9e', size: 16 });
   drawHero(ctx, run, t);
-  for (const e of c.enemies) { drawEnemy(ctx, e, t); drawIntent(ctx, e); drawEnemyHud(ctx, e); }
+  for (const e of c.enemies) { drawEnemyBody(ctx, e, t); drawIntent(ctx, e); drawEnemyHud(ctx, e); }
   c.enemies.forEach((e, i) => {
     if (!e.dead) addRegion(e.x - 72, e.y - 78, 144, 168, 'enemy', i, e.name);
   });
@@ -449,6 +423,39 @@ function drawReward(ctx, run) {
   });
   button(ctx, 540, 492, 200, 50, 'Skip card ▸', 'rewardCard', -1, { size: 18 });
   drawCharms(ctx, run);
+  // Run summary strip + mini path of the act, so the road travelled and
+  // the rooms still ahead are visible under the draft.
+  panel(ctx, 190, 562, 900, 128);
+  text(ctx, `RUN SO FAR — Act ${run.act + 1} · ${ACT_NAMES[run.act]}`, 640, 588, 16, INK.brassHi, 'center', true);
+  text(ctx, `♥ ${run.hp}/${run.maxHp}    ◉ ${run.gold} gold    ▦ deck ${run.deck.length}    ✦ ${run.charms.length} charms    ⚔ ${run.stats.kills} foes felled    ${run.stats.rooms} rooms travelled    ☀ eclipse ${Math.floor(run.orrery.eclipse)}/100`,
+    640, 616, 16, INK.ivory, 'center', true);
+  const nodes = run.map.nodes;
+  const reach = new Set(reachableNodes(run));
+  const mini = (node) => ({
+    x: 300 + node.col * 113,
+    y: 630 + ((node.row + 0.5) / node.rows) * 42,
+  });
+  for (const node of nodes) {
+    const a = mini(node);
+    for (const nextId of node.next) {
+      const b = mini(nodes[nextId]);
+      ctx.strokeStyle = node.done ? INK.brass : 'rgba(154,163,199,0.45)';
+      ctx.lineWidth = node.done ? 2.5 : 1.5;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+  }
+  for (const node of nodes) {
+    const { x, y } = mini(node);
+    const isReach = reach.has(node.id);
+    ctx.beginPath(); ctx.arc(x, y, node.type === 'boss' ? 11 : 8, 0, Math.PI * 2);
+    ctx.fillStyle = node.done ? '#3a4478' : node.type === 'boss' ? '#7a2e3b' : INK.panel2;
+    ctx.fill();
+    ctx.strokeStyle = isReach ? INK.brassHi : run.currentNode === node.id ? INK.ivory : INK.brassLo;
+    ctx.lineWidth = isReach || run.currentNode === node.id ? 2.5 : 1.5;
+    ctx.stroke();
+    text(ctx, node.done ? '✓' : NODE_GLYPH[node.type], x, y + 1, 10, INK.ivory, 'center', true);
+  }
+  text(ctx, 'next rooms glow gold — the boss ends the act', 640, 682, 13, INK.muted, 'center');
 }
 
 function drawEvent(ctx, run) {

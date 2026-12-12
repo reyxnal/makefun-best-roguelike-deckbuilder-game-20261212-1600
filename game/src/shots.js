@@ -70,6 +70,17 @@ export function applyShot(run, shot) {
   } else if (shot === 'draft') {
     richHero(run, 1);
     run.orrery.angles = [350, 90, 210];
+    run.orrery.eclipse = 60;
+    // A travelled act-2 path behind the draft, next rooms ahead.
+    run.map = generateActMap(run.rng, 1);
+    const col = (n) => run.map.nodes.filter((node) => node.col === n);
+    col(0)[1].done = true;
+    const mid = col(1).find((node) => col(0)[1].next.includes(node.id)) || col(1)[0];
+    mid.done = true;
+    const here = col(2).find((node) => mid.next.includes(node.id)) || col(2)[0];
+    here.done = true;
+    run.currentNode = here.id;
+    run.stats = { kills: 9, cards: 3, rooms: 11, startedAt: Date.now() };
     makeReward(run, 'elite');
     run.reward.cards = [
       { design: 50, planet: 0, up: false },
@@ -82,7 +93,9 @@ export function applyShot(run, shot) {
   } else if (shot === 'boss') {
     richHero(run, 2);
     run.hp = 38;
-    run.orrery.angles = [0, 40, 320];
+    // Aurel + Mirea aligned (3 of 5 hand cards land x2), Thren away —
+    // a believable hand, not a staged five-of-five.
+    run.orrery.angles = [350, 20, 140];
     run.orrery.eclipse = 100;
     startCombat(run, 'boss');
     const c = run.combat;

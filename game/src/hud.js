@@ -125,18 +125,64 @@ export function drawCard(ctx, x, y, w, h, inst, run, opts = {}) {
     ctx.fill();
     text(ctx, 'x2', x + w - 22, y + 21, 15, '#1c1633', 'center', true);
   }
-  // Art window: a little planet over brass rings.
+  // Art window: a little planet over brass rings, dressed by card type —
+  // Attack slashes comet trails, Skill raises a shield ring, Power
+  // bursts sun rays — so the type reads before the text does.
   rr(ctx, x + 10, y + 56, w - 20, h * 0.29, 8);
-  ctx.fillStyle = INK.navy2;
+  const artBg = ctx.createLinearGradient(x, y + 56, x, y + 56 + h * 0.29);
+  artBg.addColorStop(0, '#1d2760');
+  artBg.addColorStop(1, INK.navy2);
+  ctx.fillStyle = artBg;
   ctx.fill();
+  ctx.save();
+  rr(ctx, x + 10, y + 56, w - 20, h * 0.29, 8);
+  ctx.clip();
+  ctx.fillStyle = 'rgba(244,236,216,0.8)';
+  for (let i = 0; i < 9; i++) {
+    ctx.beginPath();
+    ctx.arc(x + 16 + ((i * 41) % Math.max(20, w - 32)), y + 62 + ((i * 23) % Math.max(14, h * 0.29 - 12)), 1.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
   const cx = x + w / 2, cy = y + 56 + h * 0.145;
+  if (def.type === 'Power') {
+    ctx.strokeStyle = 'rgba(240,201,106,0.75)';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * w * 0.2, cy + Math.sin(a) * h * 0.1);
+      ctx.lineTo(cx + Math.cos(a) * w * 0.34, cy + Math.sin(a) * h * 0.145);
+      ctx.stroke();
+    }
+  } else if (def.type === 'Attack') {
+    ctx.strokeStyle = 'rgba(255,154,92,0.85)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    for (const off of [-14, 0, 14]) {
+      ctx.beginPath();
+      ctx.moveTo(cx - w * 0.36, cy + off + 12);
+      ctx.lineTo(cx + w * 0.3, cy + off - 14);
+      ctx.stroke();
+    }
+  } else {
+    ctx.strokeStyle = 'rgba(159,208,232,0.8)';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(cx, cy, w * 0.3, Math.PI * 0.75, Math.PI * 2.25); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, w * 0.22, Math.PI * 0.75, Math.PI * 2.25); ctx.stroke();
+  }
   ctx.strokeStyle = INK.brass;
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.ellipse(cx, cy, w * 0.32, h * 0.09, -0.35, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(cx, cy, Math.min(24, w * 0.16), 0, Math.PI * 2);
-  ctx.fillStyle = planet.color; ctx.fill();
-  ctx.beginPath(); ctx.arc(cx - 7, cy - 7, 6, 0, Math.PI * 2);
-  ctx.fillStyle = planet.glow; ctx.fill();
+  const pr = Math.min(24, w * 0.16);
+  const planetGrad = ctx.createRadialGradient(cx - pr * 0.4, cy - pr * 0.45, 2, cx, cy, pr * 1.2);
+  planetGrad.addColorStop(0, planet.glow);
+  planetGrad.addColorStop(0.6, planet.color);
+  planetGrad.addColorStop(1, INK.brassLo);
+  ctx.beginPath(); ctx.arc(cx, cy, pr, 0, Math.PI * 2);
+  ctx.fillStyle = planetGrad; ctx.fill();
+  ctx.strokeStyle = 'rgba(7,10,28,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
   text(ctx, def.type === 'Attack' ? '⚔' : def.type === 'Power' ? '✦' : '⛨', cx, cy + 2, 20, '#1c1633', 'center', true);
   text(ctx, `${def.type} · ${planet.name}`, cx, y + 62 + h * 0.29, 13, '#5a4a2a', 'center', true);
   wrap(ctx, cardText(def), cx, y + 84 + h * 0.29, w - 22, 14, '#2a2140', 17.5, 'center');
