@@ -24,7 +24,7 @@ export function startCombat(run, nodeType) {
   const rng = run.rng;
   let defs;
   if (nodeType === 'boss') {
-    defs = [bossDef(run.act * 4 + rng.int(0, 3), run.act)];
+    defs = [bossDef(run.act * 5 + rng.int(0, 4), run.act)];
   } else if (nodeType === 'elite') {
     defs = [foeDef(rng.int(0, FOE_KINDS.length - 1), run.act, true)];
     if (rng.chance(0.5)) defs.push(foeDef(rng.int(0, FOE_KINDS.length - 1), run.act));
@@ -32,6 +32,12 @@ export function startCombat(run, nodeType) {
     const count = rng.int(1, 3);
     defs = Array.from({ length: count }, () => foeDef(rng.int(0, FOE_KINDS.length - 1), run.act));
   }
+  // Ascension 0-10: foes grow tougher (+8% HP and +1 attack per 2 levels).
+  const asc = run.ascension || 0;
+  if (asc > 0) defs.forEach((d) => {
+    d.maxHp = Math.round(d.maxHp * (1 + 0.08 * asc));
+    d.atk += Math.floor(asc / 2);
+  });
   const slots = enemySlots(defs.length);
   const combat = {
     nodeType,

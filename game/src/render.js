@@ -17,7 +17,7 @@ const STARS = Array.from({ length: 170 }, (_, i) => ({
 const visualAngles = [0, 120, 240];
 let anglesInit = false;
 
-function background(ctx, t) {
+function background(ctx, t, act = 0) {
   const grad = ctx.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, INK.navy2);
   grad.addColorStop(0.55, INK.navy);
@@ -32,9 +32,15 @@ function background(ctx, t) {
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   };
-  nebula(300, 150, 340, 'rgba(106,74,158,0.20)');
-  nebula(1020, 110, 300, 'rgba(46,125,123,0.16)');
-  nebula(700, 330, 420, 'rgba(201,151,63,0.10)');
+  // Each act wears its own sky: violet dome, brass galleries, midnight roof.
+  const skies = [
+    ['rgba(106,74,158,0.22)', 'rgba(46,125,123,0.16)', 'rgba(201,151,63,0.10)'],
+    ['rgba(201,151,63,0.24)', 'rgba(217,126,74,0.18)', 'rgba(106,74,158,0.12)'],
+    ['rgba(180,140,232,0.26)', 'rgba(228,87,77,0.14)', 'rgba(159,208,232,0.12)'],
+  ][act] || [];
+  nebula(300, 150, 340, skies[0]);
+  nebula(1020, 110, 300, skies[1]);
+  nebula(700, 330, 420, skies[2]);
   for (let i = 0; i < 46; i++) {
     const dx = (i * 271 + Math.sin(t / 1400 + i) * 14 + W) % W;
     const dy = (i * 173 + t / 90 * (1 + (i % 3) * 0.4)) % 486;
@@ -157,7 +163,7 @@ function drawIntent(ctx, e) {
 
 function drawEnemyHud(ctx, e) {
   const w = e.boss ? 220 : 150;
-  const x = e.x - w / 2, y = e.y + (e.boss ? 104 : 84);
+  const x = e.x - w / 2, y = e.y + (e.boss ? 118 : 96);
   text(ctx, e.name, e.x, y - 12, e.boss ? 18 : 15, INK.ivory, 'center', true);
   rr(ctx, x, y, w, 17, 8);
   ctx.fillStyle = '#2a1030'; ctx.fill();
@@ -299,7 +305,15 @@ function drawHero(ctx, run, t) {
 function drawCombat(ctx, run, t, mouse) {
   const c = run.combat;
   drawCharms(ctx, run);
-  text(ctx, `Turn ${c.turn}`, 640, 70, 16, INK.muted, 'center', true);
+  text(ctx, `Turn ${c.turn}`, 512, 76, 16, INK.muted, 'right', true);
+  // Scale panel: the night in big honest numbers, readable at sheet size.
+  rr(ctx, 528, 50, 584, 50, 12);
+  ctx.fillStyle = 'rgba(7,10,28,0.88)'; ctx.fill();
+  ctx.strokeStyle = INK.brass; ctx.lineWidth = 2; ctx.stroke();
+  text(ctx, `${CARD_COUNTS.cards} CARDS · ${CARD_COUNTS.forms} FORMS · ${FOE_COUNTS.foes} FOES · ${FOE_COUNTS.bosses} BOSSES`,
+    820, 70, 19, INK.brassHi, 'center', true);
+  text(ctx, `${CHARM_EVENT_COUNTS.charms} CHARMS · ${CHARM_EVENT_COUNTS.events} OMENS · 60 ROOMS · ASCENSION ${run.ascension || 0}/10`,
+    820, 92, 16, INK.ivory, 'center', true);
   if (c.selected >= 0) {
     text(ctx, 'Choose a foe to strike — or press the card again to cancel', 820, 70, 16, INK.brassHi, 'center', true);
   }
@@ -399,7 +413,7 @@ function drawCombat(ctx, run, t, mouse) {
 }
 
 function nodePos(node) {
-  return { x: 140 + node.col * 168, y: 150 + ((node.row + 0.5) / node.rows) * 460 };
+  return { x: 96 + node.col * 156, y: 150 + ((node.row + 0.5) / node.rows) * 460 };
 }
 
 function drawMap(ctx, run, t) {
@@ -439,7 +453,7 @@ function drawMap(ctx, run, t) {
   }
   text(ctx, `charms: ${run.charms.map((c) => c.name).join(' · ') || 'none'}`, 640, 656, 13, INK.muted, 'center');
   text(ctx, `tonics: ${run.tonics.map((t2) => t2.name).join(' · ') || 'none'}`, 640, 674, 13, INK.muted, 'center');
-  text(ctx, '⚔ foe   ☠ elite   ? omen   ☾ rest   ⚖ shop   ♛ boss — 16 rooms this act', 640, 696, 15, INK.muted, 'center');
+  text(ctx, '⚔ foe   ☠ elite   ? omen   ☾ rest   ⚖ shop   ♛ boss — 20 rooms this act · 60 rooms a run', 640, 696, 15, INK.muted, 'center');
 }
 
 function drawTitle(ctx, run, t) {
@@ -448,9 +462,10 @@ function drawTitle(ctx, run, t) {
   text(ctx, 'AT MIDNIGHT', 640, 150, 40, INK.brassHi, 'center', true);
   wrap(ctx, 'Planets turn every turn. Play a card while its planet crosses the alignment arc and it lands for DOUBLE. Fill the eclipse meter to erase every enemy intent at once.',
     640, 512, 860, 19, INK.text, 26, 'center');
-  text(ctx, `${CARD_COUNTS.cards} cards (${CARD_COUNTS.forms} forms) · ${FOE_COUNTS.foes} foes · ${FOE_COUNTS.bosses} bosses · ${CHARM_EVENT_COUNTS.charms} charms · ${CHARM_EVENT_COUNTS.events} omens · 3 acts x 16 rooms`,
+  text(ctx, `${CARD_COUNTS.cards} cards (${CARD_COUNTS.forms} forms) · ${FOE_COUNTS.foes} foes · ${FOE_COUNTS.bosses} bosses · ${CHARM_EVENT_COUNTS.charms} charms · ${CHARM_EVENT_COUNTS.events} omens · 3 acts x 20 rooms`,
     640, 572, 17, INK.brassHi, 'center', true);
   button(ctx, 490, 600, 300, 58, '☾  BEGIN THE NIGHT', 'start', null, { fill: '#7a3b2e', size: 22 });
+  button(ctx, 820, 600, 300, 58, `ASCENSION ${run.ascension || 0}/10 ▸`, 'ascension', null, { fill: '#6a4a9e', size: 20 });
   text(ctx, `seed ${run.seed} · keyboard + mouse · works offline`, 640, 688, 14, INK.muted, 'center');
 }
 
@@ -614,7 +629,7 @@ function drawCodex(ctx, run) {
     `${CARD_COUNTS.cards} cards in the pool (${CARD_COUNTS.designs} designs x 3 planets), ${CARD_COUNTS.forms} forms with upgrades`,
     `${FOE_COUNTS.foes} foes (${FOE_COUNTS.kinds} kinds x 3 acts) · ${FOE_COUNTS.bosses} bosses`,
     `${CHARM_EVENT_COUNTS.charms} charms · ${CHARM_EVENT_COUNTS.tonics} tonics · ${CHARM_EVENT_COUNTS.events} omen events`,
-    '3 acts x 16 rooms = 48 rooms a run',
+    '3 acts x 20 rooms = 60 rooms a run · ASCENSION 0-10 on the title screen',
     'CONJUNCTION: 2 planets aligned = every card x2 · RETROGRADE every 4th turn',
   ];
   counts.forEach((line, i) => text(ctx, line, 640, 146 + i * 30, 18, INK.ivory, 'center', true));
@@ -640,7 +655,7 @@ export function render(ctx, run, t, mouse) {
     run.combat.shake *= 0.82;
     if (run.combat.shake < 0.3) run.combat.shake = 0;
   }
-  background(ctx, t);
+  background(ctx, t, run.act);
   if (run.screen === 'title') drawTitle(ctx, run, t);
   else if (run.screen === 'map') drawMap(ctx, run, t);
   else if (run.screen === 'combat') drawCombat(ctx, run, t, mouse);

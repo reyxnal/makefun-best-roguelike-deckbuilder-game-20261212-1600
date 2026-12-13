@@ -182,6 +182,8 @@ export function drawCard(ctx, x, y, w, h, inst, run, opts = {}) {
   ctx.beginPath(); ctx.arc(cx, cy, pr, 0, Math.PI * 2);
   ctx.fillStyle = planetGrad; ctx.fill();
   ctx.strokeStyle = 'rgba(7,10,28,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+  // Attunement motif per planet: Aurel sun, Mirea moon, Thren star.
+  text(ctx, ['☀', '☾', '✦'][inst.planet], x + w - 24, y + 74, 18, planet.glow, 'center', true);
   ctx.restore();
   text(ctx, def.type === 'Attack' ? '⚔' : def.type === 'Power' ? '✦' : '⛨', cx, cy + 2, 20, '#1c1633', 'center', true);
   text(ctx, `${def.type} · ${planet.name}`, cx, y + 62 + h * 0.29, 13, '#5a4a2a', 'center', true);

@@ -1,11 +1,11 @@
 // state.js — a whole run of the night: hero, deck, charms, tonics, gold,
-// and the branching map of 16 rooms per act across 3 acts (48 rooms).
+// and the branching map of 20 rooms per act across 3 acts (60 rooms).
 import { START_HP, START_GOLD } from './config.js';
 import { makeRng } from './random.js';
 import { starterDeck } from './cards.js';
 import { freshOrrery } from './orrery.js';
 
-export const MAP_COLUMNS = [3, 2, 3, 2, 3, 2, 1]; // 16 rooms, last is the boss
+export const MAP_COLUMNS = [3, 3, 2, 3, 3, 2, 3, 1]; // 20 rooms, last is the boss
 
 export function generateActMap(rng, act) {
   const nodes = [];
@@ -56,7 +56,7 @@ export function newRun(seed) {
     currentNode: -1,
     combat: null, reward: null, event: null, shop: null, pick: null,
     message: '', messageT: 0,
-    paused: false, help: false, codex: false, muted: false,
+    paused: false, help: false, codex: false, muted: false, ascension: 0,
     stats: { kills: 0, cards: 0, rooms: 0, startedAt: Date.now() },
     over: null,
   };

@@ -455,7 +455,7 @@ function drawFigure(ctx, x, y, s, pal, t) {
 }
 
 export function drawEnemyBody(ctx, e, t) {
-  const s = e.boss ? 1.4 : 1;
+  const s = e.boss ? 1.5 : 1.12;
   const bob = Math.sin(t / 480 + e.x) * 4;
   const x = e.x, y = e.y + bob;
   const pal = ACT_PALETTE[e.act] || ACT_PALETTE[0];

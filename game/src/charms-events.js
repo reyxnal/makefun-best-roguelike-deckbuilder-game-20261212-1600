@@ -1,5 +1,5 @@
-// charms-events.js — 72 charms (24 keepsakes attuned to each planet),
-// 24 tonics (8 brews x 3 planets), and 54 omen events (18 scenes told
+// charms-events.js — 120 charms (40 keepsakes attuned to each planet),
+// 36 tonics (12 brews x 3 planets), and 96 omen events (32 scenes told
 // under each planet's light, with different prices and gifts).
 import { PLANETS } from './config.js';
 
@@ -28,6 +28,22 @@ const CHARM_BASES = [
   ['Elite Hunter\'s Mark', 'goldelite', 'Elites and bosses pay +30 gold.'],
   ['Second Eclipse', 'eclipse30', 'Eclipse meter starts at 30.'],
   ['Gyre Pendant', 'strturn', 'Gain 1 Strength every 3rd turn.'],
+  ['Starforge Hammer', 'str1', 'Start each combat with 1 Strength.'],
+  ['Dawn Aegis', 'block12', 'Start each combat with 12 Block.'],
+  ['Comet Heart', 'maxhp8', '+8 Max HP.'],
+  ['Eclipse Crown', 'eclipse30', 'Eclipse meter starts at 30.'],
+  ['Pilgrim\'s Map', 'draw1', 'Draw +1 card on turn 1.'],
+  ['Brass Hourglass', 'energy1', 'Gain +1 Energy on turn 1.'],
+  ['Moonlit Chalice', 'heal6', 'Heal 6 HP after each combat.'],
+  ['Thorn Crown', 'thorns2', 'Attackers take 2 damage.'],
+  ['Prism of Ages', 'vuln', 'Foes start combat Vulnerable 1.'],
+  ['Cinder Heart', 'burnstart', 'Foes start combat with 3 Starburn.'],
+  ['Veil of Small Hours', 'weakstart', 'Foes start combat Weak 1.'],
+  ['Conjunction Crown', 'conjdraw', 'First Conjunction card each turn draws 1.'],
+  ['Orbit Crown', 'drawAligned', 'First aligned card each turn draws 1.'],
+  ['Merchant\'s Star', 'shop', 'Shop prices are 20% lower.'],
+  ['Bossbane Sigil', 'bossheal', 'Heal 20 HP after each boss.'],
+  ['Golden Astrolabe', 'gold25', 'Gain 25% more gold.'],
 ];
 
 export const CHARMS = [];
@@ -46,6 +62,10 @@ const TONIC_BASES = [
   ['Eclipse Essence', 'eclipse', 40, 'Fill Eclipse meter by 40.'],
   ['Giant\'s Draught', 'strength', 2, 'Gain 2 Strength.'],
   ['Shattering Phial', 'vulnall', 2, 'All foes gain 2 Vulnerable.'],
+  ['Supernova Flask', 'damage', 22, 'Deal 22 damage to a foe.'],
+  ['Starlight Elixir', 'heal', 20, 'Heal 20 HP.'],
+  ['Aegis Draught', 'block', 22, 'Gain 22 Block.'],
+  ['Conjunction Cordial', 'eclipse', 65, 'Fill Eclipse meter by 65.'],
 ];
 
 export const TONICS = [];
@@ -75,7 +95,21 @@ const EVENT_SCENES = [
   ['The Starving Observatory', 'The dome is hungry. It eats light, coins, and occasionally astronomers.', 'Feed it 40 gold', { gold: -40, card: 1 }, 'Feed it a memory', { hp: -6, maxhp: 7 }],
   ['Widow of the Meridian', 'She keeps the noon line swept and sells bottled alignments by the dram.', 'Buy a bottled alignment', { gold: -45, tonic: 1 }, 'Help her sweep', { heal: 14 }],
   ['The Brass Menagerie', 'Clockwork beasts pace in cages of light. One cage stands open and warm.', 'Step into the open cage', { charm: 1, hp: -8 }, 'Wind the smallest beast', { gold: 50 }],
-  ['A Letter From Next Turn', 'Sealed with your own handwriting: "Do not trust the forecast. Trust it twice."', 'Open it now', { card: 1, hp: -3 }, 'Burn it unread', { upgrade: 1 }],
+  ['A Letter From Next Turn', 'Sealed with your own handwriting: "Do not trust the forecast. Trust it twice."','Open it now', { card: 1, hp: -3 }, 'Burn it unread', { upgrade: 1 }],
+  ['The Brass Choir', 'Clockwork singers harmonise with the turning rings. One voice is yours.', 'Sing along', { heal: 12 }, 'Conduct them', { gold: 55, hp: -5 }],
+  ['Starfall Auction', 'Fallen stars are lot numbers. The auctioneer has no face, only a gavel.', 'Bid 45 gold', { gold: -45, card: 1 }, 'Steal a small star', { hp: -7, charm: 1 }],
+  ['The Upside-Down Dome', 'Gravity politely reverses. Your deck floats; so does your courage.', 'Float a while', { maxhp: 6 }, 'Grab the railing', { gold: 40 }],
+  ['Widow of the Eclipse', 'She sells bottled darkness, three strengths, no refunds.', 'Buy the strong bottle', { gold: -55, tonic: 1 }, 'Ask about her husband', { heal: 10, card: 1 }],
+  ['The Planet Thief', 'A burglar is unscrewing Mirea from her ring, whistling.', 'Stop the thief', { hp: -6, charm: 1 }, 'Help carry the ladder', { gold: 75 }],
+  ['Conjunction Wedding', 'Two moons are marrying. You are, apparently, the best astronomer.', 'Give a speech', { upgrade: 1 }, 'Eat comet cake', { heal: 16 }],
+  ['The Retrograde Post Office', 'Letters arrive before they are sent. One is addressed to you, from you.', 'Read it', { card: 1, hp: -4 }, 'Post it onwards', { gold: 45 }],
+  ['Graveyard of Telescopes', 'Broken lenses glitter like frost. Something still watches through them.', 'Salvage a lens', { charm: 1, hp: -5 }, 'Leave an offering', { gold: -20, heal: 14 }],
+  ['The Brass Leviathan\'s Tooth', 'A tooth the size of a door, humming with old tides.', 'Pry it loose', { hp: -8, upgrade: 1 }, 'Sell its location', { gold: 65 }],
+  ['Midnight Gardener', 'She prunes constellations with silver shears and hums in retrograde.', 'Help her prune', { maxhp: 7, hp: -4 }, 'Buy star-seeds', { gold: -35, tonic: 1 }],
+  ['The Orrery\'s Dream', 'The instrument dreams of being a heart. For a moment, it beats.', 'Listen to it beat', { heal: 18 }, 'Wake it gently', { card: 1 }],
+  ['Thren\'s Toll Bridge', 'A copper bridge over nothing. The toll is one memory, exact change.', 'Pay a memory', { hp: -5, charm: 1 }, 'Swim the nothing', { gold: 50, hp: -9 }],
+  ['The Last Page of the Atlas', 'Every map ends here. The margin says: here be astronomers.', 'Draw yourself in', { upgrade: 1, hp: -3 }, 'Close the atlas', { heal: 12 }],
+  ['Aurel\'s Forge', 'Golden sparks, golden prices, a smith who forges only at alignment.', 'Forge at alignment', { gold: -60, upgrade: 1 }, 'Watch the sparks', { heal: 8 }],
 ];
 
 export const EVENTS = [];
