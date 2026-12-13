@@ -29,7 +29,7 @@ export function applyShot(run, shot) {
     // forecast promises a CONJUNCTION — the planning decision on show.
     run.orrery.angles = [20, 285, 300];
     run.orrery.turns = 1;
-    run.orrery.eclipse = 85;
+    run.orrery.eclipse = 100;
     startCombat(run, 'combat');
     // Guarantee exactly three foes with three different intents.
     while (run.combat.enemies.length < 3) startCombat(run, 'combat');
@@ -49,7 +49,7 @@ export function applyShot(run, shot) {
     c.enemies[0].burn = 4;
     c.hand = [
       { design: 0, planet: 0, up: false },   // Comet Lance of Aurel — aligned x2
-      { design: 1, planet: 0, up: false },   // Brass Meridian of Aurel — aligned x2
+      { design: 38, planet: 0, up: false },  // Brass Shielding of Aurel — aligned x2
       { design: 9, planet: 2, up: false },   // Solar Flare of Thren
       { design: 37, planet: 2, up: true },   // Star Chart of Thren+
       { design: 14, planet: 2, up: false },  // Supernova of Thren
@@ -60,7 +60,7 @@ export function applyShot(run, shot) {
     c.discard = run.deck.slice(0, 7).map((card) => ({ ...card }));
     c.drawPile = run.deck.slice(0, 11).map((card) => ({ ...card }));
     run.freezeFx = true;
-    c.floaters = [{ x: 640, y: 118, text: '-18', color: '#ffd97a', t: 18 }];
+    c.floaters = [{ x: 700, y: 132, text: '-18', color: '#ffd97a', t: 18 }];
   } else if (shot === 'map') {
     chooseKeeper(run, 1);
     richHero(run, 1);
@@ -76,11 +76,31 @@ export function applyShot(run, shot) {
     run.currentNode = here.id;
     run.orrery.angles = [30, 150, 300];
   } else if (shot === 'draft') {
-    // The keeper draft: three astronomers, three decks, three passives.
+    // A real reward draft mid-run: Mother Mirea, act 2, three unlike cards
+    // (lance / chart / supernova) plus a named charm and tonic, run strip
+    // and mini-path underneath — the deckbuilding decision itself.
     chooseKeeper(run, 1);
-    run.screen = 'title';
+    richHero(run, 1);
+    run.map = generateActMap(run.rng, 1);
+    const col = (n) => run.map.nodes.filter((node) => node.col === n);
+    col(0)[1].done = true;
+    const mid = col(1).find((node) => col(0)[1].next.includes(node.id)) || col(1)[0];
+    mid.done = true;
+    const here = col(2).find((node) => mid.next.includes(node.id)) || col(2)[0];
+    here.done = true;
+    run.currentNode = here.id;
+    run.stats.kills = 7; run.stats.rooms = 5;
     run.orrery.angles = [20, 285, 300];
-    run.orrery.eclipse = 85;
+    run.orrery.eclipse = 60;
+    makeReward(run, 'elite');
+    run.reward.cards = [
+      { design: 0, planet: 0, up: false },   // Comet Lance of Aurel
+      { design: 37, planet: 1, up: true },   // Star Chart of Mirea+
+      { design: 14, planet: 2, up: false },  // Supernova of Thren
+    ];
+    run.reward.charm = CHARMS[16];
+    run.reward.tonic = TONICS[4];
+    run.reward.gold = 58; run.gold = 245;
   } else if (shot === 'boss') {
     chooseKeeper(run, 2);
     richHero(run, 2);
@@ -96,21 +116,22 @@ export function applyShot(run, shot) {
     boss.name = 'The Orrery Itself';
     boss.shape = 'orrery';
     boss.maxHp = 270; boss.hp = 121; boss.phase = 2;
-    boss.intent = { kind: 'stunned', value: 0, label: '☀ ECLIPSED' };
+    boss.intent = { kind: 'attack', value: 24, label: '⚔ 24 PHASE II' };
     boss.burn = 6; boss.vuln = 2;
     c.hand = [
       { design: 3, planet: 0, up: true },
       { design: 38, planet: 1, up: false },
       { design: 17, planet: 2, up: false },
-      { design: 43, planet: 1, up: false },
+      { design: 37, planet: 1, up: true },   // Star Chart of Mirea+
       { design: 23, planet: 2, up: false },
     ];
     c.energy = 3; c.block = 12; c.turn = 7;
-    c.eclipseFx = 0.38;
+    c.eclipseFx = 0;
+    c.hand[1].held = true; c.selected = 1;
     run.freezeFx = true;
     c.discard = run.deck.slice(0, 9).map((card) => ({ ...card }));
     c.drawPile = run.deck.slice(0, 8).map((card) => ({ ...card }));
-    c.floaters = [{ x: 640, y: 300, text: 'ECLIPSE — ALL INTENTS ERASED', color: '#f4ecd8', t: 10 }];
+    c.floaters = [{ x: 640, y: 300, text: 'ECLIPSE READY — erase the intent', color: '#f4ecd8', t: 10 }];
   }
   return run;
 }

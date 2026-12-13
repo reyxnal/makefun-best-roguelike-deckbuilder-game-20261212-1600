@@ -4,7 +4,7 @@
 // registered as things are drawn, so what you see is what you can press.
 import { W, H, INK, PLANETS, ACT_NAMES, NODE_GLYPH, NODE_LABEL, ECLIPSE_MAX, ALIGN_HALF_ARC } from './config.js';
 import { cardDef, CARD_COUNTS } from './cards.js';
-import { FOE_COUNTS } from './foes.js';
+import { FOE_COUNTS, BOSSES } from './foes.js';
 import { CHARM_EVENT_COUNTS } from './charms-events.js';
 import { forecast, isAligned, isConjunction, nextStepRetrograde } from './orrery.js';
 import { reachableNodes } from './state.js';
@@ -205,7 +205,7 @@ function drawIntent(ctx, e) {
   const label = e.intent.label;
   ctx.font = '700 19px Georgia, serif';
   const w = Math.max(86, ctx.measureText(label).width + 30);
-  const x = e.x - w / 2, y = e.y - (e.boss ? 158 : 128);
+  const x = e.x - w / 2, y = e.y - (e.boss ? 172 : 132);
   const colors = { attack: INK.red, multi: INK.red, defend: INK.blue, buff: INK.purple, debuff: INK.purple, stunned: INK.brassHi };
   rr(ctx, x, y, w, 34, 17);
   ctx.fillStyle = 'rgba(7,10,28,0.92)';
@@ -218,7 +218,7 @@ function drawIntent(ctx, e) {
 
 function drawEnemyHud(ctx, e) {
   const w = e.boss ? 220 : 150;
-  const x = e.x - w / 2, y = e.y + (e.boss ? 104 : 84);
+  const x = e.x - w / 2, y = e.y + (e.boss ? 122 : 88);
   text(ctx, e.name, e.x, y - 12, e.boss ? 18 : 15, INK.ivory, 'center', true);
   rr(ctx, x, y, w, 17, 8);
   ctx.fillStyle = '#2a1030'; ctx.fill();
@@ -251,6 +251,80 @@ function drawCharms(ctx, run) {
   if (run.charms.length) {
     text(ctx, `${run.charms.length} charm${run.charms.length > 1 ? 's' : ''}`, 16, 108, 13, INK.muted);
   }
+}
+
+// Keeper portraits: a real face under unmistakable headgear — Sister Aurel
+// wears a sun crown, Mother Mirea a crescent veil, Widow Thren an ember
+// half-mask under her hood. Same figure on title, map, draft and combat.
+function drawKeeperHead(ctx, idx, x, y, s) {
+  const k = KEEPERS[idx];
+  const skin = ['#f0c8a0', '#e8c39a', '#d9a87e'][idx];
+  // Hair / veil behind the face.
+  if (idx === 1) { // Mirea: silver veil falling both sides
+    ctx.fillStyle = 'rgba(159,208,232,0.35)';
+    ctx.beginPath(); ctx.moveTo(x - 24 * s, y - 18 * s); ctx.quadraticCurveTo(x, y - 34 * s, x + 24 * s, y - 18 * s);
+    ctx.quadraticCurveTo(x + 30 * s, y + 26 * s, x + 18 * s, y + 40 * s); ctx.lineTo(x - 18 * s, y + 40 * s);
+    ctx.quadraticCurveTo(x - 30 * s, y + 26 * s, x - 24 * s, y - 18 * s); ctx.fill();
+  } else { // Aurel golden hair / Thren dark hood hair
+    ctx.fillStyle = idx === 0 ? '#b9832f' : '#241024';
+    ctx.beginPath(); ctx.ellipse(x, y + 2 * s, 23 * s, 27 * s, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // Face.
+  ctx.beginPath(); ctx.ellipse(x, y, 17 * s, 20 * s, 0, 0, Math.PI * 2);
+  ctx.fillStyle = skin; ctx.fill(); ctx.strokeStyle = INK.brassLo; ctx.lineWidth = 1.6 * s; ctx.stroke();
+  // Eyes, brows, nose, mouth — stern, never a mascot smile.
+  ctx.strokeStyle = '#2a2140'; ctx.lineWidth = 2 * s; ctx.lineCap = 'round';
+  for (const d of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(x + d * 11 * s, y - 7 * s); ctx.lineTo(x + d * 4 * s, y - 5 * s); ctx.stroke();
+    ctx.fillStyle = '#1c1633';
+    ctx.beginPath(); ctx.arc(x + d * 7.5 * s, y - 1 * s, 2.1 * s, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.lineWidth = 1.5 * s;
+  ctx.beginPath(); ctx.moveTo(x, y + 2 * s); ctx.lineTo(x - 2 * s, y + 8 * s); ctx.stroke();
+  ctx.strokeStyle = idx === 2 ? '#7a2e3b' : '#8a4a3a'; ctx.lineWidth = 2.2 * s;
+  ctx.beginPath(); ctx.moveTo(x - 5 * s, y + 13 * s); ctx.lineTo(x + 5 * s, y + 13 * s); ctx.stroke();
+  if (idx === 0) { // SUN CROWN: brass disc + rays
+    ctx.strokeStyle = INK.brassHi; ctx.lineWidth = 3 * s;
+    for (let i = 0; i < 9; i++) { const a = Math.PI * (1.08 + i * 0.105); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 20 * s, y - 14 * s + Math.sin(a) * 12 * s); ctx.lineTo(x + Math.cos(a) * 30 * s, y - 14 * s + Math.sin(a) * 20 * s); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(x, y - 22 * s, 10 * s, 0, Math.PI * 2); ctx.fillStyle = INK.brassHi; ctx.fill(); ctx.strokeStyle = INK.brassLo; ctx.lineWidth = 2 * s; ctx.stroke();
+    text(ctx, '☀', x, y - 21 * s, 13 * s, '#7a4a10', 'center', true);
+  } else if (idx === 1) { // CRESCENT VEIL: circlet + crescent pin + veil edge
+    ctx.strokeStyle = '#d8f2ff'; ctx.lineWidth = 3 * s;
+    ctx.beginPath(); ctx.arc(x, y - 8 * s, 19 * s, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+    text(ctx, '☾', x, y - 30 * s, 22 * s, '#d8f2ff', 'center', true);
+    ctx.strokeStyle = 'rgba(216,242,255,0.7)'; ctx.lineWidth = 1.6 * s;
+    for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + d * 19 * s, y - 14 * s); ctx.quadraticCurveTo(x + d * 26 * s, y + 14 * s, x + d * 17 * s, y + 36 * s); ctx.stroke(); }
+  } else { // EMBER MASK: dark half-mask, one ember eye, hood point
+    ctx.beginPath(); ctx.moveTo(x - 24 * s, y - 16 * s); ctx.quadraticCurveTo(x - 6 * s, y - 44 * s, x + 22 * s, y - 34 * s);
+    ctx.quadraticCurveTo(x + 12 * s, y - 24 * s, x + 22 * s, y - 12 * s); ctx.quadraticCurveTo(x, y - 22 * s, x - 24 * s, y - 16 * s);
+    ctx.fillStyle = k.robe[1]; ctx.fill(); ctx.strokeStyle = k.accent; ctx.lineWidth = 2 * s; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x + 8 * s, y + 1 * s, 10 * s, 17 * s, 0.15, 0, Math.PI * 2);
+    ctx.fillStyle = '#1c1024'; ctx.fill(); ctx.strokeStyle = '#d97e4a'; ctx.lineWidth = 2 * s; ctx.stroke();
+    ctx.fillStyle = '#ffb27a'; ctx.shadowColor = '#ff8a5c'; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(x + 7.5 * s, y - 1 * s, 2.6 * s, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    text(ctx, '✦', x + 10 * s, y + 12 * s, 11 * s, '#ffb27a', 'center', true);
+  }
+}
+function drawKeeperFigure(ctx, idx, x, y, s) {
+  const k = KEEPERS[idx];
+  const robe = ctx.createLinearGradient(x - 34 * s, y - 30 * s, x + 34 * s, y + 72 * s);
+  robe.addColorStop(0, k.robe[0]); robe.addColorStop(0.55, k.robe[1]); robe.addColorStop(1, k.robe[2]);
+  ctx.fillStyle = robe;
+  ctx.beginPath();
+  ctx.moveTo(x, y - 26 * s);
+  ctx.quadraticCurveTo(x + 38 * s, y - 6 * s, x + 32 * s, y + 72 * s);
+  ctx.lineTo(x - 32 * s, y + 72 * s);
+  ctx.quadraticCurveTo(x - 38 * s, y - 6 * s, x, y - 26 * s);
+  ctx.fill(); ctx.strokeStyle = k.accent; ctx.lineWidth = 2.5 * s; ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 2.5 * s; ctx.lineCap = 'round';
+  for (const fx of [-18, -6, 8, 20]) { ctx.beginPath(); ctx.moveTo(x + fx * 0.5 * s, y - 8 * s); ctx.quadraticCurveTo(x + fx * s, y + 30 * s, x + fx * 1.1 * s, y + 66 * s); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(240,201,106,0.75)'; ctx.lineWidth = 2 * s;
+  ctx.beginPath(); ctx.moveTo(x, y - 18 * s); ctx.lineTo(x, y + 68 * s); ctx.stroke();
+  ctx.fillStyle = 'rgba(244,236,216,0.9)';
+  for (let i = 0; i < 10; i++) { ctx.beginPath(); ctx.arc(x + (((i * 37) % 45) - 22) * s, y + (2 + (i * 29) % 58) * s, 1.5 * s, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#5a3d16'; ctx.fillRect(x - 30 * s, y + 34 * s, 60 * s, 8 * s);
+  ctx.beginPath(); ctx.arc(x, y + 38 * s, 7 * s, 0, Math.PI * 2); ctx.fillStyle = k.accent; ctx.fill();
+  drawKeeperHead(ctx, idx, x, y - 34 * s, s);
 }
 
 function drawHero(ctx, run, t) {
@@ -307,29 +381,7 @@ function drawHero(ctx, run, t) {
   ctx.moveTo(x - 18, y - 30); ctx.lineTo(x + 18, y - 30);
   ctx.lineTo(x + 8, y + 2); ctx.lineTo(x - 8, y + 2);
   ctx.closePath(); ctx.fill();
-  // Face, beard, pointed hat with a crescent.
-  ctx.beginPath(); ctx.arc(x, y - 44, 21, 0, Math.PI * 2);
-  ctx.fillStyle = '#e8c39a'; ctx.fill();
-  ctx.strokeStyle = INK.brassLo; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#1c1633';
-  for (const dir of [-1, 1]) {
-    ctx.beginPath(); ctx.arc(x + dir * 7, y - 46, 2.4, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.beginPath();
-  ctx.moveTo(x - 13, y - 34);
-  ctx.quadraticCurveTo(x, y - 6, x + 13, y - 34);
-  ctx.quadraticCurveTo(x, y - 24, x - 13, y - 34);
-  ctx.fillStyle = INK.ivoryDim; ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(x - 26, y - 56);
-  ctx.quadraticCurveTo(x - 6, y - 108, x + 26, y - 96);
-  ctx.quadraticCurveTo(x + 12, y - 76, x + 26, y - 56);
-  ctx.closePath();
-  ctx.fillStyle = INK.navy2; ctx.fill();
-  ctx.strokeStyle = INK.brass; ctx.lineWidth = 2.5; ctx.stroke();
-  ctx.fillStyle = INK.brass;
-  ctx.beginPath(); ctx.ellipse(x, y - 55, 30, 7, 0, 0, Math.PI * 2); ctx.fill();
-  text(ctx, '☾', x + 24, y - 96, 17, INK.brassHi, 'center', true);
+  drawKeeperHead(ctx, run.keeper, x, y - 44, 1.05);
   // Chart scroll in the left hand.
   ctx.save();
   ctx.translate(x - 44, y + 22);
@@ -374,7 +426,7 @@ function drawHero(ctx, run, t) {
 function drawCombat(ctx, run, t, mouse) {
   const c = run.combat;
   drawCharms(ctx, run);
-  text(ctx, `Turn ${c.turn}`, 640, 70, 16, INK.muted, 'center', true);
+  text(ctx, `Turn ${c.turn}`, 640, 96, 16, INK.muted, 'center', true);
   if (c.selected >= 0) {
     text(ctx, 'Choose a foe — or HOLD the card', 920, 70, 16, INK.brassHi, 'center', true);
   }
@@ -403,10 +455,10 @@ function drawCombat(ctx, run, t, mouse) {
   drawHero(ctx, run, t);
   const bossE = c.enemies.find((e) => e.boss && !e.dead);
   if (bossE && bossE.phase >= 2) {
-    rr(ctx, 790, 56, 360, 30, 15);
+    rr(ctx, 790, 52, 360, 28, 14);
     ctx.fillStyle = 'rgba(122,46,59,0.94)'; ctx.fill();
     ctx.strokeStyle = INK.red; ctx.lineWidth = 2; ctx.stroke();
-    text(ctx, '♛ PHASE II — THE ORRERY ENRAGES', 970, 72, 15, '#ffd9d2', 'center', true);
+    text(ctx, '♛ PHASE II — THE ORRERY ENRAGES', 970, 67, 15, '#ffd9d2', 'center', true);
   }
   for (const e of c.enemies) { drawEnemyBody(ctx, e, t); drawIntent(ctx, e); drawEnemyHud(ctx, e); }
   c.enemies.forEach((e, i) => {
@@ -436,6 +488,12 @@ function drawCombat(ctx, run, t, mouse) {
   pile(52, 'DECK', c.drawPile.length, INK.panel2);
   pile(1150, 'DISCARD', c.discard.length, '#33305c');
   if (c.exhaust.length) text(ctx, `exhausted ${c.exhaust.length}`, 1189, 700, 12, INK.muted, 'center');
+  rr(ctx, 388, 54, 432, 24, 12);
+  ctx.fillStyle = 'rgba(7,10,28,0.88)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(201,151,63,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  text(ctx, nextStepRetrograde(run.orrery)
+    ? 'RETROGRADE next turn — planets step BACKWARDS · HOLD → x2'
+    : 'HOLD → x2 · CONJUNCTION = every card x2 · ECLIPSE erases intent', 604, 67, 12.5, INK.ivory, 'center', true);
   // Hand of big cards.
   const n = c.hand.length;
   const cw = 148, ch = 208;
@@ -454,9 +512,6 @@ function drawCombat(ctx, run, t, mouse) {
     button(ctx, 872, 438, 160, 56, c.hand[c.selected].held ? '⚓ RELEASE' : '⚓ HOLD', 'hold', c.selected, { fill: '#274a35', size: 18 });
   }
   button(ctx, 1046, 438, 186, 56, 'END TURN ▸', 'endTurn', null, { fill: '#7a3b2e', size: 20 });
-  text(ctx, nextStepRetrograde(run.orrery)
-    ? 'planets step BACKWARDS next turn · HOLD a card for its alignment'
-    : 'HOLD a card for next turn\'s alignment x2 · conjunction = every card x2', 640, 476, 13, INK.muted, 'center');
   // Flying card + floating numbers.
   if (c.flying) {
     const f = c.flying;
@@ -487,54 +542,86 @@ function nodePos(node) {
   return { x: 140 + node.col * 168, y: 150 + ((node.row + 0.5) / node.rows) * 460 };
 }
 
+function nodeShape(ctx, type, x, y, r) {
+  ctx.beginPath();
+  if (type === 'elite') { // diamond
+    ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath();
+  } else if (type === 'event') { // hexagon omen
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 - Math.PI / 2; const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.closePath();
+  } else if (type === 'shop') { // rounded square scales
+    rr(ctx, x - r * 0.88, y - r * 0.88, r * 1.76, r * 1.76, 9);
+  } else if (type === 'rest') { // arch dome
+    ctx.moveTo(x - r, y + r * 0.85); ctx.lineTo(x - r, y - r * 0.1);
+    ctx.quadraticCurveTo(x, y - r * 1.35, x + r, y - r * 0.1); ctx.lineTo(x + r, y + r * 0.85); ctx.closePath();
+  } else { // combat circle / boss crowned circle
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+  }
+}
 function drawMap(ctx, run, t) {
-  text(ctx, `ACT ${run.act + 1} — ${ACT_NAMES[run.act].toUpperCase()}`, 640, 84, 30, INK.brassHi, 'center', true);
-  text(ctx, 'Choose your next room. The boss waits at the end of the orbit — every run ends there, one way or another.', 640, 118, 16, INK.muted, 'center');
-  text(ctx, forecast(run.orrery), 640, 144, 15, INK.ivory, 'center', true);
+  text(ctx, `ACT ${run.act + 1} — ${ACT_NAMES[run.act].toUpperCase()}`, 640, 82, 30, INK.brassHi, 'center', true);
+  text(ctx, 'Choose your next room — gold path travelled, glowing rooms reachable, the boss ends the orbit.', 640, 114, 16, INK.muted, 'center');
+  text(ctx, forecast(run.orrery), 640, 140, 15, INK.ivory, 'center', true);
   const reach = new Set(reachableNodes(run));
   for (const node of run.map.nodes) {
     const a = nodePos(node);
     for (const nextId of node.next) {
       const b = nodePos(run.map.nodes[nextId]);
-      ctx.strokeStyle = node.done ? INK.brass : 'rgba(154,163,199,0.4)';
-      ctx.lineWidth = node.done ? 3.5 : 2;
+      const live = node.done && (reach.has(nextId) || run.map.nodes[nextId].done);
+      ctx.strokeStyle = live ? INK.brassHi : node.done ? INK.brass : 'rgba(154,163,199,0.38)';
+      ctx.lineWidth = live ? 4 : node.done ? 3.5 : 2;
       ctx.setLineDash(node.done ? [] : [6, 6]);
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       ctx.setLineDash([]);
     }
   }
+  const NODE_FILL = { combat: ['#4a5aa8', '#1a2148'], elite: ['#9a72d8', '#452a73'], event: ['#2e7d7b', '#123a3a'], rest: ['#3a6a9e', '#16283e'], shop: ['#a87a2e', '#4a3410'], boss: ['#b04a5a', '#571e2a'] };
   for (const node of run.map.nodes) {
     const { x, y } = nodePos(node);
     const isReach = reach.has(node.id);
     const isCurrent = run.currentNode === node.id;
-    const r = node.type === 'boss' ? 42 : 33;
+    const r = node.type === 'boss' ? 44 : 33;
     if (isReach) {
-      ctx.beginPath(); ctx.arc(x, y, r + 7 + Math.sin(t / 220) * 3, 0, Math.PI * 2);
-      ctx.strokeStyle = INK.brassHi; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, r + 8 + Math.sin(t / 220) * 3, 0, Math.PI * 2);
+      ctx.strokeStyle = INK.brassHi; ctx.lineWidth = 3.5; ctx.stroke();
     }
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-    const nodeGrad = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, 4, x, y, r * 1.25);
-    const nodeBase = node.done ? ['#5563a8', '#2c376e'] : node.type === 'boss' ? ['#b04a5a', '#571e2a']
-      : node.type === 'elite' ? ['#9a72d8', '#452a73'] : ['#3a478c', '#1a2148'];
-    nodeGrad.addColorStop(0, nodeBase[0]);
-    nodeGrad.addColorStop(1, nodeBase[1]);
-    ctx.fillStyle = nodeGrad;
-    ctx.fill();
-    ctx.beginPath(); ctx.arc(x, y, r - 6, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(240,201,106,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.strokeStyle = isCurrent ? INK.ivory : INK.brass;
-    ctx.lineWidth = isCurrent ? 4 : 2.5;
-    ctx.stroke();
+    if (node.type === 'boss') { // crown spikes over the boss node
+      ctx.fillStyle = INK.brassHi;
+      for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(x + i * 16 - 6, y - r - 2); ctx.lineTo(x + i * 16, y - r - 20 + Math.abs(i) * 4); ctx.lineTo(x + i * 16 + 6, y - r - 2); ctx.closePath(); ctx.fill(); }
+    }
+    nodeShape(ctx, node.type, x, y, r);
+    const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, 4, x, y, r * 1.3);
+    const base = node.done ? ['#5563a8', '#2c376e'] : NODE_FILL[node.type];
+    g.addColorStop(0, base[0]); g.addColorStop(1, base[1]);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = isCurrent ? INK.ivory : isReach ? INK.brassHi : INK.brass;
+    ctx.lineWidth = isCurrent ? 4.5 : 2.5; ctx.stroke();
+    nodeShape(ctx, node.type, x, y, r - 7);
+    ctx.strokeStyle = 'rgba(240,201,106,0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
     text(ctx, node.done ? '✓' : NODE_GLYPH[node.type], x, y + 1, node.type === 'boss' ? 30 : 24, INK.ivory, 'center', true);
     text(ctx, NODE_LABEL[node.type], x, y + r + 15, 13, isReach ? INK.brassHi : INK.muted, 'center', true);
     if (isReach) addRegion(x - r, y - r, r * 2, r * 2, 'node', node.id, `${NODE_LABEL[node.type]} room`);
   }
-  panel(ctx, 240, 632, 800, 76);
-  text(ctx, `charms: ${run.charms.map((c) => c.name).join(' · ') || 'none'}`, 640, 654, 13, INK.muted, 'center');
-  text(ctx, `tonics: ${run.tonics.map((t2) => t2.name).join(' · ') || 'none'}`, 640, 674, 13, INK.muted, 'center');
-  text(ctx, '⚔ foe   ☠ elite   ? omen   ☾ rest   ⚖ shop   ♛ boss — 16 rooms this act', 640, 696, 15, INK.muted, 'center');
+  // Keeper + boss preview + legend strip: who you are, what waits, icons.
+  panel(ctx, 120, 618, 1040, 90);
+  drawKeeperFigure(ctx, run.keeper, 168, 664, 0.44);
+  text(ctx, KEEPERS[run.keeper].name, 196, 640, 15, KEEPERS[run.keeper].accent, 'left', true);
+  text(ctx, KEEPERS[run.keeper].passive, 196, 662, 12.5, INK.muted, 'left');
+  const bossNames = BOSSES.slice(run.act * 4, run.act * 4 + 4).map((b) => b[0]).join(' · ');
+  text(ctx, `♛ BOSS AHEAD (one of): ${bossNames}`, 640, 640, 14.5, '#ffb0a0', 'center', true);
+  text(ctx, 'Bosses enrage into PHASE II at half health — new intent, harder hits.', 640, 662, 13, INK.muted, 'center');
+  const legend = [['combat', '⚔ Foe'], ['elite', '☠ Elite'], ['event', '? Omen'], ['rest', '☾ Rest'], ['shop', '⚖ Shop'], ['boss', '♛ Boss']];
+  legend.forEach(([type, label], i) => {
+    const lx = 330 + i * 118, ly = 690;
+    nodeShape(ctx, type, lx, ly, 13);
+    const g = ctx.createRadialGradient(lx - 4, ly - 5, 2, lx, ly, 17);
+    g.addColorStop(0, NODE_FILL[type][0]); g.addColorStop(1, NODE_FILL[type][1]);
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK.brass; ctx.lineWidth = 1.8; ctx.stroke();
+    text(ctx, label, lx + 20, ly + 1, 14, INK.ivory, 'left', true);
+  });
+  text(ctx, `charms: ${run.charms.map((c) => c.name).join(' · ') || 'none'}`, 640, 594, 13, INK.muted, 'center');
+  text(ctx, `tonics: ${run.tonics.map((t2) => t2.name).join(' · ') || 'none'} · 16 rooms this act`, 640, 612, 13, INK.muted, 'center');
 }
-
 function drawTitle(ctx, run, t) {
   drawOrrery(ctx, run, 640, 284, 0.78, t);
   text(ctx, 'THE ORRERY AT MIDNIGHT', 640, 78, 52, INK.ivory, 'center', true);
@@ -545,31 +632,7 @@ function drawTitle(ctx, run, t) {
     const sel = run.keeper === i;
     panel(ctx, x, y, w, h, sel ? '#2a2f5c' : INK.panel);
     if (sel) { rr(ctx, x, y, w, h, 12); ctx.strokeStyle = k.accent; ctx.lineWidth = 4; ctx.stroke(); }
-    // Engraved keeper portrait: robe, hat, glyph medallion.
-    const px = x + 62, py = y + 96;
-    const robe = ctx.createLinearGradient(px - 34, py - 50, px + 34, py + 70);
-    robe.addColorStop(0, k.robe[0]); robe.addColorStop(1, k.robe[2]);
-    ctx.fillStyle = robe;
-    ctx.beginPath();
-    ctx.moveTo(px, py - 50);
-    ctx.quadraticCurveTo(px + 36, py - 24, px + 30, py + 70);
-    ctx.lineTo(px - 30, py + 70);
-    ctx.quadraticCurveTo(px - 36, py - 24, px, py - 50);
-    ctx.fill(); ctx.strokeStyle = k.accent; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 2;
-    for (const fx of [-16, 0, 16]) { ctx.beginPath(); ctx.moveTo(px + fx * 0.5, py - 20); ctx.lineTo(px + fx, py + 64); ctx.stroke(); }
-    ctx.beginPath(); ctx.arc(px, py - 34, 16, 0, Math.PI * 2);
-    ctx.fillStyle = '#e8c39a'; ctx.fill(); ctx.strokeStyle = INK.brassLo; ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(px - 20, py - 44);
-    ctx.quadraticCurveTo(px - 4, py - 86, px + 20, py - 76);
-    ctx.quadraticCurveTo(px + 10, py - 60, px + 20, py - 44);
-    ctx.closePath(); ctx.fillStyle = k.robe[1]; ctx.fill();
-    ctx.strokeStyle = k.accent; ctx.stroke();
-    ctx.beginPath(); ctx.arc(px + 34, py - 58, 17, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(7,10,28,0.92)'; ctx.fill();
-    ctx.strokeStyle = k.accent; ctx.lineWidth = 2.5; ctx.stroke();
-    text(ctx, k.glyph, px + 34, py - 57, 19, k.accent, 'center', true);
+    drawKeeperFigure(ctx, i, x + 62, y + 92, 1.02);
     text(ctx, k.name, x + 112, y + 34, 21, INK.ivory, 'left', true);
     text(ctx, k.title, x + 112, y + 60, 15, k.accent, 'left', true);
     text(ctx, `♥ ${k.hp} HP · own deck`, x + 112, y + 84, 14, INK.muted, 'left', true);
@@ -584,10 +647,14 @@ function drawTitle(ctx, run, t) {
 
 function drawReward(ctx, run) {
   const r = run.reward;
-  text(ctx, r.nodeType === 'boss' ? 'BOSS SLAIN!' : 'VICTORY', 640, 92, 40, INK.brassHi, 'center', true);
+  text(ctx, r.nodeType === 'boss' ? 'BOSS SLAIN!' : 'VICTORY — CARD DRAFT', 640, 88, 38, INK.brassHi, 'center', true);
+  drawKeeperFigure(ctx, run.keeper, 128, 150, 0.95);
+  text(ctx, KEEPERS[run.keeper].name, 128, 238, 15, KEEPERS[run.keeper].accent, 'center', true);
+  text(ctx, `♥ ${run.hp}/${run.maxHp} · ◉ ${run.gold}`, 128, 260, 14, INK.ivory, 'center', true);
+  text(ctx, `▦ deck ${run.deck.length}`, 128, 282, 14, INK.ivory, 'center', true);
   text(ctx, `+${r.gold} gold${r.charm ? ` · charm found: ${r.charm.name}` : ''}${r.tonic ? ` · tonic: ${r.tonic.name}` : ''}`,
     640, 132, 18, INK.ivory, 'center', true);
-  text(ctx, 'Choose a card for your deck:', 640, 166, 18, INK.muted, 'center');
+  text(ctx, 'Choose 1 of 3 cards for your deck:', 640, 166, 18, INK.muted, 'center');
   r.cards.forEach((inst, i) => {
     const x = 300 + i * 240, y = 196;
     drawCard(ctx, x, y, 190, 262, inst, run, {});
@@ -746,18 +813,19 @@ function drawCodex(ctx, run) {
     `${CHARM_EVENT_COUNTS.charms} charms · ${CHARM_EVENT_COUNTS.tonics} tonics · ${CHARM_EVENT_COUNTS.events} omen events`,
     '3 acts x 16 rooms = 48 rooms a run',
     'CONJUNCTION: 2 planets aligned = every card x2 · RETROGRADE every 4th turn',
-    '3 keepers with own decks/passives · HOLD cards for next turn alignment',
+    '3 keepers, own decks/passives: Sister Aurel ☀ +1 STR · Mother Mirea ☾ +6 Block/turn · Widow Thren ✦ foes burn',
+    'HOLD up to 2 cards for next alignment x2 · bosses enrage into PHASE II at half health',
   ];
   counts.forEach((line, i) => text(ctx, line, 640, 146 + i * 30, 18, INK.ivory, 'center', true));
   PLANETS.forEach((p, i) => {
-    const y = 292 + i * 44;
+    const y = 322 + i * 40;
     ctx.beginPath(); ctx.arc(330, y, 14, 0, Math.PI * 2);
     ctx.fillStyle = p.color; ctx.fill();
     text(ctx, `${p.name} — turns ${p.speed}°/turn, gift ${p.gift}, ${isAligned(run.orrery, i) ? 'ALIGNED NOW' : 'not aligned'}`,
       360, y + 1, 18, INK.text);
   });
   text(ctx, `Your charms (${run.charms.length}): ${run.charms.map((c) => c.name).join(', ') || 'none yet'}`,
-    640, 448, 16, INK.muted, 'center');
+    640, 458, 16, INK.muted, 'center');
   wrap(ctx, `Your deck (${run.deck.length}): ${run.deck.map((c) => cardDef(c).name).join(' · ')}`,
     640, 492, 720, 14, INK.muted, 20, 'center');
   button(ctx, 540, 592, 200, 48, 'Close', 'codex', null, { size: 17 });

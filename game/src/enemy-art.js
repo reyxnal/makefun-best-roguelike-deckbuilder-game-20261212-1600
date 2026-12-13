@@ -510,7 +510,7 @@ function drawFigure(ctx, x, y, s, pal, t) {
 }
 
 export function drawEnemyBody(ctx, e, t) {
-  const s = e.boss ? 1.52 : 1.14;
+  const s = e.boss ? 1.58 : 1.18;
   const bob = Math.sin(t / 480 + e.x) * 4;
   const x = e.x, y = e.y + bob;
   const pal = ACT_PALETTE[e.act] || ACT_PALETTE[0];
@@ -538,6 +538,25 @@ export function drawEnemyBody(ctx, e, t) {
   else if (e.shape === 'jelly') drawJelly(ctx, x, y, s, pal, t);
   else if (e.shape === 'hound') drawHound(ctx, x, y, s, pal, t);
   else drawFigure(ctx, x, y, s, pal, t);
+  // Engraving hatch: curved cross-hatch lines clipped to the body mass,
+  // denser on the shadow side — celestial-chart plate work, not flat fill.
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(x, y, 52 * s, 60 * s, 0, 0, Math.PI * 2); ctx.clip();
+  ctx.strokeStyle = 'rgba(5,6,20,0.15)'; ctx.lineWidth = 1.3 * s;
+  for (let i = -7; i <= 7; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x + i * 9 * s - 26 * s, y + 62 * s);
+    ctx.quadraticCurveTo(x + i * 9 * s, y, x + i * 9 * s + 20 * s, y - 62 * s);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,233,168,0.20)'; ctx.lineWidth = 1.3 * s;
+  for (let i = -5; i <= 5; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x - 56 * s, y + i * 12 * s + 18 * s);
+    ctx.quadraticCurveTo(x, y + i * 12 * s, x + 56 * s, y + i * 12 * s - 14 * s);
+    ctx.stroke();
+  }
+  ctx.restore();
   // Rim light from the orrery side, so bodies lift off the navy.
   ctx.strokeStyle = 'rgba(255,233,168,0.65)';
   ctx.lineWidth = 3.5 * s;

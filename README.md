@@ -4,11 +4,14 @@
 [![make.fun rank](https://make.fun/badge/best-roguelike-deckbuilder-game-20261212-1600/reyxnal/makefun-best-roguelike-deckbuilder-game-20261212-1600/rank.svg)](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261212-1600)
 [![make.fun reward](https://make.fun/badge/best-roguelike-deckbuilder-game-20261212-1600/reyxnal/makefun-best-roguelike-deckbuilder-game-20261212-1600/reward.svg)](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261212-1600)
 
-**Hold a card for its planet, land it x2 — a celestial-chart deckbuilder.**
+**Hold a card for its planet, land it x2: conjunction doubles every card, an eclipse erases every intent — a celestial-chart deckbuilder.**
 
-Three keepers tend the orrery: **Sister Aurel** (+1 Strength), **Mother
-Mirea** (+6 Block each turn), and **Widow Thren** (foes start burning), each
-with her own starter deck. Every screen is drawn as an engraved celestial
+Three keepers tend the orrery, each with her own starter deck and face:
+**Sister Aurel** of the sun crown (+1 Strength), **Mother Mirea** of the
+crescent veil (+6 Block each turn), and **Widow Thren** of the ember mask
+(foes start burning). Card art is drawn by effect family — comet-lance,
+flare burst, constellation chart, supernova ring, brass aegis, card fan,
+turning orrery — with the attunement motif in the corner. Every screen is drawn as an engraved celestial
 chart — brass plate frame, degree ticks, cross-hatch shading.
 
 A roguelike deckbuilder set in a brass-and-navy observatory. Three planets —
@@ -26,7 +29,7 @@ foes burn.
 
 - **270 cards (540 forms)** — 90 designs attuned to each of the 3 planets, every card with an upgraded form
 - **108 foes** — 36 kinds returning stronger (plain, Gilded, Eclipsed) across 3 acts
-- **12 bosses** — four guarding each act, enraging at half health
+- **12 bosses** — four guarding each act, enraging into **Phase II** at half health
 - **72 charms** — passive keepsakes attuned to each planet
 - **54 omen events** — 18 scenes told under each planet's light, with different prices
 - **3 keepers** with distinct decks and passives · **HOLD** up to 2 cards
