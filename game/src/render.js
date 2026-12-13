@@ -17,7 +17,7 @@ const STARS = Array.from({ length: 170 }, (_, i) => ({
 const visualAngles = [0, 120, 240];
 let anglesInit = false;
 
-function background(ctx, t, act = 0) {
+function background(ctx, t, act = 1) {
   const grad = ctx.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, INK.navy2);
   grad.addColorStop(0.55, INK.navy);
@@ -32,15 +32,15 @@ function background(ctx, t, act = 0) {
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   };
-  // Each act wears its own sky: violet dome, brass galleries, midnight roof.
-  const skies = [
-    ['rgba(106,74,158,0.22)', 'rgba(46,125,123,0.16)', 'rgba(201,151,63,0.10)'],
-    ['rgba(201,151,63,0.24)', 'rgba(217,126,74,0.18)', 'rgba(106,74,158,0.12)'],
-    ['rgba(180,140,232,0.26)', 'rgba(228,87,77,0.14)', 'rgba(159,208,232,0.12)'],
-  ][act] || [];
-  nebula(300, 150, 340, skies[0]);
-  nebula(1020, 110, 300, skies[1]);
-  nebula(700, 330, 420, skies[2]);
+  const actNebula = [
+    ['rgba(70,83,154,0.30)', 'rgba(46,125,123,0.22)'],
+    ['rgba(150,90,40,0.26)', 'rgba(106,74,158,0.24)'],
+    ['rgba(122,60,180,0.32)', 'rgba(180,60,90,0.18)'],
+  ][act] || ['rgba(106,74,158,0.24)', 'rgba(46,125,123,0.18)'];
+  nebula(300, 150, 360, actNebula[0]);
+  nebula(1020, 110, 320, actNebula[1]);
+  nebula(700, 330, 440, 'rgba(201,151,63,0.12)');
+  nebula(640, 60, 260, 'rgba(240,201,106,0.10)');
   for (let i = 0; i < 46; i++) {
     const dx = (i * 271 + Math.sin(t / 1400 + i) * 14 + W) % W;
     const dy = (i * 173 + t / 90 * (1 + (i % 3) * 0.4)) % 486;
@@ -55,12 +55,38 @@ function background(ctx, t, act = 0) {
     ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalAlpha = 1;
+  // Faint constellation lines joining the brightest stars.
+  ctx.strokeStyle = 'rgba(199,210,255,0.12)';
+  ctx.lineWidth = 1.2;
+  const cons = [[90, 120], [210, 84], [340, 140], [470, 96], [600, 150], [760, 92], [900, 138], [1050, 88], [1180, 146]];
+  ctx.beginPath();
+  cons.forEach(([cx2, cy2], i) => { if (i === 0) ctx.moveTo(cx2, cy2); else ctx.lineTo(cx2, cy2); });
+  ctx.stroke();
+  for (const [cx2, cy2] of cons) {
+    ctx.fillStyle = 'rgba(244,236,216,0.9)';
+    ctx.beginPath(); ctx.arc(cx2, cy2, 2.4, 0, Math.PI * 2); ctx.fill();
+  }
   // Observatory dome arc and floor.
   ctx.strokeStyle = 'rgba(201,151,63,0.35)';
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(640, 760, 720, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
-  ctx.fillStyle = 'rgba(20,27,61,0.85)';
+  const floor = ctx.createLinearGradient(0, 486, 0, H);
+  floor.addColorStop(0, 'rgba(38,44,92,0.92)');
+  floor.addColorStop(0.25, 'rgba(20,27,61,0.92)');
+  floor.addColorStop(1, 'rgba(8,10,28,0.96)');
+  ctx.fillStyle = floor;
   ctx.fillRect(0, 486, W, 234);
+  // Polished floor: brass inlay arcs and a soft reflected glow.
+  ctx.strokeStyle = 'rgba(201,151,63,0.22)';
+  ctx.lineWidth = 2;
+  for (const fr of [180, 330, 500, 690]) {
+    ctx.beginPath(); ctx.ellipse(640, 500, fr, fr * 0.16, 0, Math.PI * 0.08, Math.PI * 0.92); ctx.stroke();
+  }
+  const refl = ctx.createRadialGradient(760, 500, 10, 760, 500, 420);
+  refl.addColorStop(0, 'rgba(240,201,106,0.13)');
+  refl.addColorStop(1, 'rgba(240,201,106,0)');
+  ctx.fillStyle = refl;
+  ctx.fillRect(300, 486, 900, 120);
   ctx.strokeStyle = INK.brassLo;
   ctx.beginPath(); ctx.moveTo(0, 486); ctx.lineTo(W, 486); ctx.stroke();
   // Dome ribs and a soft vignette to seat the scene.
@@ -163,7 +189,7 @@ function drawIntent(ctx, e) {
 
 function drawEnemyHud(ctx, e) {
   const w = e.boss ? 220 : 150;
-  const x = e.x - w / 2, y = e.y + (e.boss ? 118 : 96);
+  const x = e.x - w / 2, y = e.y + (e.boss ? 104 : 84);
   text(ctx, e.name, e.x, y - 12, e.boss ? 18 : 15, INK.ivory, 'center', true);
   rr(ctx, x, y, w, 17, 8);
   ctx.fillStyle = '#2a1030'; ctx.fill();
@@ -223,6 +249,19 @@ function drawHero(ctx, run, t) {
     const sy = y - 18 + ((i * 61) % 96);
     ctx.beginPath(); ctx.arc(sx, sy, i % 4 === 0 ? 2.4 : 1.4, 0, Math.PI * 2); ctx.fill();
   }
+  // Robe fold shading and a brass-trimmed hem.
+  ctx.strokeStyle = 'rgba(8,10,32,0.55)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  for (const fx of [-24, -10, 12, 26]) {
+    ctx.beginPath();
+    ctx.moveTo(x + fx * 0.55, y - 34);
+    ctx.quadraticCurveTo(x + fx, y + 26, x + fx * 1.12, y + 84);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(159,208,232,0.35)'; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x - 40, y - 30);
+  ctx.quadraticCurveTo(x - 46, y + 30, x - 38, y + 88);
+  ctx.stroke();
   ctx.strokeStyle = INK.brassHi; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(x - 36, y + 82); ctx.lineTo(x + 36, y + 82); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x, y - 58); ctx.lineTo(x, y + 82);
@@ -305,15 +344,7 @@ function drawHero(ctx, run, t) {
 function drawCombat(ctx, run, t, mouse) {
   const c = run.combat;
   drawCharms(ctx, run);
-  text(ctx, `Turn ${c.turn}`, 512, 76, 16, INK.muted, 'right', true);
-  // Scale panel: the night in big honest numbers, readable at sheet size.
-  rr(ctx, 528, 50, 584, 50, 12);
-  ctx.fillStyle = 'rgba(7,10,28,0.88)'; ctx.fill();
-  ctx.strokeStyle = INK.brass; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, `${CARD_COUNTS.cards} CARDS · ${CARD_COUNTS.forms} FORMS · ${FOE_COUNTS.foes} FOES · ${FOE_COUNTS.bosses} BOSSES`,
-    820, 70, 19, INK.brassHi, 'center', true);
-  text(ctx, `${CHARM_EVENT_COUNTS.charms} CHARMS · ${CHARM_EVENT_COUNTS.events} OMENS · 60 ROOMS · ASCENSION ${run.ascension || 0}/10`,
-    820, 92, 16, INK.ivory, 'center', true);
+  text(ctx, `Turn ${c.turn}`, 640, 70, 16, INK.muted, 'center', true);
   if (c.selected >= 0) {
     text(ctx, 'Choose a foe to strike — or press the card again to cancel', 820, 70, 16, INK.brassHi, 'center', true);
   }
@@ -413,7 +444,7 @@ function drawCombat(ctx, run, t, mouse) {
 }
 
 function nodePos(node) {
-  return { x: 96 + node.col * 156, y: 150 + ((node.row + 0.5) / node.rows) * 460 };
+  return { x: 140 + node.col * 168, y: 150 + ((node.row + 0.5) / node.rows) * 460 };
 }
 
 function drawMap(ctx, run, t) {
@@ -442,8 +473,15 @@ function drawMap(ctx, run, t) {
       ctx.strokeStyle = INK.brassHi; ctx.lineWidth = 3; ctx.stroke();
     }
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = node.done ? '#3a4478' : node.type === 'boss' ? '#7a2e3b' : node.type === 'elite' ? '#6a4a9e' : INK.panel2;
+    const nodeGrad = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, 4, x, y, r * 1.25);
+    const nodeBase = node.done ? ['#5563a8', '#2c376e'] : node.type === 'boss' ? ['#b04a5a', '#571e2a']
+      : node.type === 'elite' ? ['#9a72d8', '#452a73'] : ['#3a478c', '#1a2148'];
+    nodeGrad.addColorStop(0, nodeBase[0]);
+    nodeGrad.addColorStop(1, nodeBase[1]);
+    ctx.fillStyle = nodeGrad;
     ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r - 6, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(240,201,106,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.strokeStyle = isCurrent ? INK.ivory : INK.brass;
     ctx.lineWidth = isCurrent ? 4 : 2.5;
     ctx.stroke();
@@ -451,9 +489,10 @@ function drawMap(ctx, run, t) {
     text(ctx, NODE_LABEL[node.type], x, y + r + 15, 13, isReach ? INK.brassHi : INK.muted, 'center', true);
     if (isReach) addRegion(x - r, y - r, r * 2, r * 2, 'node', node.id, `${NODE_LABEL[node.type]} room`);
   }
-  text(ctx, `charms: ${run.charms.map((c) => c.name).join(' · ') || 'none'}`, 640, 656, 13, INK.muted, 'center');
+  panel(ctx, 240, 632, 800, 76);
+  text(ctx, `charms: ${run.charms.map((c) => c.name).join(' · ') || 'none'}`, 640, 654, 13, INK.muted, 'center');
   text(ctx, `tonics: ${run.tonics.map((t2) => t2.name).join(' · ') || 'none'}`, 640, 674, 13, INK.muted, 'center');
-  text(ctx, '⚔ foe   ☠ elite   ? omen   ☾ rest   ⚖ shop   ♛ boss — 20 rooms this act · 60 rooms a run', 640, 696, 15, INK.muted, 'center');
+  text(ctx, '⚔ foe   ☠ elite   ? omen   ☾ rest   ⚖ shop   ♛ boss — 16 rooms this act', 640, 696, 15, INK.muted, 'center');
 }
 
 function drawTitle(ctx, run, t) {
@@ -462,10 +501,9 @@ function drawTitle(ctx, run, t) {
   text(ctx, 'AT MIDNIGHT', 640, 150, 40, INK.brassHi, 'center', true);
   wrap(ctx, 'Planets turn every turn. Play a card while its planet crosses the alignment arc and it lands for DOUBLE. Fill the eclipse meter to erase every enemy intent at once.',
     640, 512, 860, 19, INK.text, 26, 'center');
-  text(ctx, `${CARD_COUNTS.cards} cards (${CARD_COUNTS.forms} forms) · ${FOE_COUNTS.foes} foes · ${FOE_COUNTS.bosses} bosses · ${CHARM_EVENT_COUNTS.charms} charms · ${CHARM_EVENT_COUNTS.events} omens · 3 acts x 20 rooms`,
+  text(ctx, `${CARD_COUNTS.cards} cards (${CARD_COUNTS.forms} forms) · ${FOE_COUNTS.foes} foes · ${FOE_COUNTS.bosses} bosses · ${CHARM_EVENT_COUNTS.charms} charms · ${CHARM_EVENT_COUNTS.events} omens · 3 acts x 16 rooms`,
     640, 572, 17, INK.brassHi, 'center', true);
   button(ctx, 490, 600, 300, 58, '☾  BEGIN THE NIGHT', 'start', null, { fill: '#7a3b2e', size: 22 });
-  button(ctx, 820, 600, 300, 58, `ASCENSION ${run.ascension || 0}/10 ▸`, 'ascension', null, { fill: '#6a4a9e', size: 20 });
   text(ctx, `seed ${run.seed} · keyboard + mouse · works offline`, 640, 688, 14, INK.muted, 'center');
 }
 
@@ -629,7 +667,7 @@ function drawCodex(ctx, run) {
     `${CARD_COUNTS.cards} cards in the pool (${CARD_COUNTS.designs} designs x 3 planets), ${CARD_COUNTS.forms} forms with upgrades`,
     `${FOE_COUNTS.foes} foes (${FOE_COUNTS.kinds} kinds x 3 acts) · ${FOE_COUNTS.bosses} bosses`,
     `${CHARM_EVENT_COUNTS.charms} charms · ${CHARM_EVENT_COUNTS.tonics} tonics · ${CHARM_EVENT_COUNTS.events} omen events`,
-    '3 acts x 20 rooms = 60 rooms a run · ASCENSION 0-10 on the title screen',
+    '3 acts x 16 rooms = 48 rooms a run',
     'CONJUNCTION: 2 planets aligned = every card x2 · RETROGRADE every 4th turn',
   ];
   counts.forEach((line, i) => text(ctx, line, 640, 146 + i * 30, 18, INK.ivory, 'center', true));

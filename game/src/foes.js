@@ -1,5 +1,5 @@
-// foes.js — 40 foe kinds that return stronger in each of the 3 acts
-// (120 foes in total) plus 15 bosses, five guarding each act's roof.
+// foes.js — 36 foe kinds that return stronger in each of the 3 acts
+// (108 foes in total) plus 12 bosses, four guarding each act's roof.
 // shape picks the procedural body the renderer draws; moves is the intent
 // table the foe rolls from every turn.
 export const FOE_KINDS = [
@@ -39,10 +39,6 @@ export const FOE_KINDS = [
   ['Umbral Astrologer', 'figure', 33, ['debuff', 'buff', 'attack']],
   ['Ring Shepherd', 'orb', 45, ['buff', 'attack', 'multi']],
   ['Basalt Colossus', 'golem', 60, ['attack', 'defend', 'multi']],
-  ['Aurora Wyrm', 'serpent', 43, ['multi', 'buff', 'attack']],
-  ['Graveyard Orrery', 'statue', 50, ['defend', 'multi', 'debuff']],
-  ['Starlight Revenant', 'wraith', 39, ['attack', 'debuff', 'multi']],
-  ['Comet Shepherd', 'figure', 36, ['buff', 'attack', 'multi']],
 ];
 
 const ACT_PREFIX = ['', 'Gilded ', 'Eclipsed '];
@@ -59,22 +55,19 @@ export function foeDef(kind, act, elite = false) {
   };
 }
 
-// Five bosses guard each act; the last of act 3 is the instrument itself.
+// Four bosses guard each act; the last of act 3 is the instrument itself.
 export const BOSSES = [
   ['The Cartographer of Ruin', 'figure', 120, ['attack', 'debuff', 'multi', 'buff']],
   ['Mother of Moths', 'moth', 105, ['multi', 'buff', 'attack', 'debuff']],
   ['The Unwound Keeper', 'golem', 140, ['attack', 'defend', 'attack', 'multi']],
   ['The Dome Warden', 'statue', 130, ['defend', 'attack', 'buff', 'multi']],
-  ['The First Eclipse', 'orb', 145, ['debuff', 'multi', 'attack', 'buff']],
   ['Sister Perihelion', 'wraith', 165, ['multi', 'attack', 'debuff', 'attack']],
   ['The Brass Leviathan', 'serpent', 190, ['attack', 'multi', 'defend', 'attack']],
   ['Choir of the Nadir', 'jelly', 175, ['debuff', 'multi', 'buff', 'attack']],
   ['The Retrograde King', 'figure', 180, ['debuff', 'attack', 'attack', 'buff']],
-  ['Mother of Conjunctions', 'jelly', 195, ['buff', 'multi', 'debuff', 'attack']],
   ['The Eclipsed Sovereign', 'statue', 240, ['attack', 'multi', 'debuff', 'defend']],
   ['Father Event Horizon', 'orb', 225, ['multi', 'attack', 'buff', 'multi']],
   ['The Conjunction', 'wraith', 235, ['multi', 'debuff', 'attack', 'buff']],
-  ['The Last Astronomer', 'figure', 250, ['attack', 'buff', 'multi', 'debuff']],
   ['The Orrery Itself', 'orrery', 270, ['attack', 'debuff', 'multi', 'buff']],
 ];
 

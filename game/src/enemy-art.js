@@ -7,10 +7,29 @@ import { INK, PLANETS } from './config.js';
 import { rr } from './hud.js';
 
 const ACT_PALETTE = [
-  ['#8b98d8', '#46539a', '#c7d2ff'],
-  ['#c98f4e', '#5f3d1c', '#ffd9a0'],
-  ['#c49af0', '#6a4a9e', '#ecd9ff'],
+  ['#6f7fc4', '#2c376e', '#c7d2ff'],
+  ['#a9743a', '#3d2410', '#eec27f'],
+  ['#9a72d8', '#452a73', '#e6d2ff'],
 ];
+
+// Layered surface: dark pits, bright flecks and a diagonal metallic sheen
+// so bodies read as cast bronze / stone / cloth, not flat colour.
+function texture(ctx, x, y, s, seed, dark, light) {
+  for (let i = 0; i < 26; i++) {
+    const px = x + (((seed * 41 + i * 67) % 89) - 44) * s;
+    const py = y + (((seed * 29 + i * 53) % 109) - 52) * s;
+    ctx.globalAlpha = 0.10 + (i % 4) * 0.05;
+    ctx.fillStyle = i % 3 ? dark : light;
+    ctx.beginPath(); ctx.arc(px, py, (1.4 + (i % 3)) * s, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const sheen = ctx.createLinearGradient(x - 50 * s, y - 60 * s, x + 50 * s, y + 60 * s);
+  sheen.addColorStop(0, 'rgba(255,240,200,0.10)');
+  sheen.addColorStop(0.45, 'rgba(255,240,200,0)');
+  sheen.addColorStop(1, 'rgba(0,0,10,0.14)');
+  ctx.fillStyle = sheen;
+  ctx.beginPath(); ctx.ellipse(x, y, 42 * s, 54 * s, 0, 0, Math.PI * 2); ctx.fill();
+}
 
 function bodyGrad(ctx, x, y, r, light, body, dark) {
   const g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.5, r * 0.15, x, y, r * 1.25);
@@ -86,6 +105,19 @@ function drawWraith(ctx, x, y, s, pal, t) {
       ctx.stroke();
     }
   }
+  // Cloak folds, hanging chain and worn texture over the tatters.
+  ctx.strokeStyle = 'rgba(5,6,20,0.45)'; ctx.lineWidth = 3 * s; ctx.lineCap = 'round';
+  for (const fx of [-26, -9, 9, 26]) {
+    ctx.beginPath();
+    ctx.moveTo(x + fx * 0.6 * s, y - 34 * s);
+    ctx.quadraticCurveTo(x + fx * s, y + 8 * s, x + fx * 1.15 * s, y + 44 * s);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = INK.brass; ctx.lineWidth = 2 * s;
+  ctx.setLineDash([4 * s, 4 * s]);
+  ctx.beginPath(); ctx.arc(x, y - 6 * s, 26 * s, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+  ctx.setLineDash([]);
+  texture(ctx, x, y + 6 * s, s, 5, dark, light);
   starSpeckles(ctx, x, y + 16 * s, s, 5);
 }
 
@@ -173,6 +205,22 @@ function drawStatue(ctx, x, y, s, pal, t, golem) {
     ctx.beginPath(); ctx.arc(x, y + 12 * s, 4.5 * s, 0, Math.PI * 2);
     ctx.fillStyle = INK.brassHi; ctx.fill();
   }
+  // Pauldrons, riveted chest plate seams and stone/bronze texture.
+  for (const dir of [-1, 1]) {
+    ctx.beginPath(); ctx.ellipse(x + dir * 42 * s, y - 30 * s, 17 * s, 13 * s, dir * 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = torso; ctx.fill(); outline(ctx, dark, 2.5);
+  }
+  ctx.strokeStyle = 'rgba(10,6,2,0.5)'; ctx.lineWidth = 2 * s;
+  ctx.beginPath();
+  ctx.moveTo(x - 36 * s, y - 6 * s); ctx.lineTo(x + 36 * s, y - 6 * s);
+  ctx.moveTo(x - 36 * s, y + 34 * s); ctx.lineTo(x + 36 * s, y + 34 * s);
+  ctx.moveTo(x, y - 34 * s); ctx.lineTo(x, y + 56 * s);
+  ctx.stroke();
+  ctx.fillStyle = INK.brassHi;
+  for (const [rx, ry] of [[-32, -30], [32, -30], [-32, 50], [32, 50], [0, -30]]) {
+    ctx.beginPath(); ctx.arc(x + rx * s, y + ry * s, 2.6 * s, 0, Math.PI * 2); ctx.fill();
+  }
+  texture(ctx, x, y + 8 * s, s, 17, dark, light);
   ctx.fillStyle = dark;
   rr(ctx, x - 44 * s, y + 56 * s, 88 * s, 13 * s, 5 * s); ctx.fill();
 }
@@ -210,9 +258,16 @@ function drawOrb(ctx, x, y, s, pal, t, boss) {
   ctx.restore();
   ctx.strokeStyle = INK.brassHi; ctx.lineWidth = 5 * s;
   ctx.beginPath(); ctx.ellipse(x, y, r * 1.55, r * 0.42, -0.38, 0, Math.PI); ctx.stroke();
-  glowingEyes(ctx, x, y - r * 0.12, s, boss ? 15 : 12, '#ffffff');
-  ctx.strokeStyle = '#1c1633'; ctx.lineWidth = 3 * s; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(x, y + r * 0.18, r * 0.22, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  // A stern eclipse face: shadowed brow band, burning eyes, slit mouth —
+  // a small god of the instrument, never a smiling mascot.
+  ctx.fillStyle = 'rgba(5,5,18,0.55)';
+  ctx.beginPath(); ctx.ellipse(x, y - r * 0.16, r * 0.62, r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+  glowingEyes(ctx, x, y - r * 0.16, s, boss ? 15 : 12, '#ffe9a8');
+  ctx.strokeStyle = '#140f28'; ctx.lineWidth = 4 * s; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - r * 0.34, y - r * 0.38); ctx.lineTo(x - r * 0.08, y - r * 0.28);
+  ctx.moveTo(x + r * 0.34, y - r * 0.38); ctx.lineTo(x + r * 0.08, y - r * 0.28); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y + r * 0.42, r * 0.2, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+  texture(ctx, x, y, s, 23, dark, light);
   // Companion moons on the ring.
   PLANETS.forEach((p, i) => {
     const a = t / 650 + i * 2.1;
@@ -455,7 +510,7 @@ function drawFigure(ctx, x, y, s, pal, t) {
 }
 
 export function drawEnemyBody(ctx, e, t) {
-  const s = e.boss ? 1.5 : 1.12;
+  const s = e.boss ? 1.52 : 1.14;
   const bob = Math.sin(t / 480 + e.x) * 4;
   const x = e.x, y = e.y + bob;
   const pal = ACT_PALETTE[e.act] || ACT_PALETTE[0];
@@ -484,8 +539,8 @@ export function drawEnemyBody(ctx, e, t) {
   else if (e.shape === 'hound') drawHound(ctx, x, y, s, pal, t);
   else drawFigure(ctx, x, y, s, pal, t);
   // Rim light from the orrery side, so bodies lift off the navy.
-  ctx.strokeStyle = 'rgba(255,233,168,0.5)';
-  ctx.lineWidth = 3 * s;
+  ctx.strokeStyle = 'rgba(255,233,168,0.65)';
+  ctx.lineWidth = 3.5 * s;
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.arc(x, y, 54 * s, Math.PI * 0.95, Math.PI * 1.45);

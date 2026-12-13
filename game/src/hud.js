@@ -93,12 +93,38 @@ export function drawCard(ctx, x, y, w, h, inst, run, opts = {}) {
   if (selected) { ctx.shadowColor = INK.brassHi; ctx.shadowBlur = 22; }
   else if (aligned) { ctx.shadowColor = planet.glow; ctx.shadowBlur = 16; }
   rr(ctx, x, y, w, h, 12);
-  ctx.fillStyle = INK.ivory;
+  const stock = ctx.createLinearGradient(x, y, x + w, y + h);
+  stock.addColorStop(0, '#fbf4df');
+  stock.addColorStop(0.55, INK.ivory);
+  stock.addColorStop(1, '#e3d3ab');
+  ctx.fillStyle = stock;
   ctx.fill();
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = aligned ? INK.brassHi : planet.color;
-  ctx.lineWidth = aligned ? 5 : 3;
-  ctx.stroke();
+  if (aligned) {
+    // Foil frame: a brass gradient border with a diagonal sheen sweep.
+    const foil = ctx.createLinearGradient(x, y, x + w, y + h);
+    foil.addColorStop(0, '#fff3c4'); foil.addColorStop(0.4, INK.brassHi);
+    foil.addColorStop(0.62, '#b9832f'); foil.addColorStop(1, '#ffe9a8');
+    ctx.strokeStyle = foil; ctx.lineWidth = 6; ctx.stroke();
+    ctx.save();
+    rr(ctx, x, y, w, h, 12); ctx.clip();
+    const sheen = ctx.createLinearGradient(x, y + h, x + w, y);
+    sheen.addColorStop(0.38, 'rgba(255,255,255,0)');
+    sheen.addColorStop(0.5, 'rgba(255,244,200,0.35)');
+    sheen.addColorStop(0.62, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sheen; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(255,233,168,0.95)';
+    for (const [sx, sy] of [[14, 58], [w - 16, 66], [18, h - 20], [w - 20, h - 14]]) {
+      text(ctx, '✦', x + sx, y + sy, 13, 'rgba(201,151,63,0.95)', 'center', true);
+    }
+    ctx.restore();
+  } else {
+    ctx.strokeStyle = planet.color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  rr(ctx, x + 4, y + 4, w - 8, h - 8, 9);
+  ctx.strokeStyle = 'rgba(138,100,37,0.5)'; ctx.lineWidth = 1.5; ctx.stroke();
   // Planet banner with the card name.
   rr(ctx, x + 5, y + 5, w - 10, 44, 8);
   ctx.fillStyle = planet.color;
@@ -182,10 +208,37 @@ export function drawCard(ctx, x, y, w, h, inst, run, opts = {}) {
   ctx.beginPath(); ctx.arc(cx, cy, pr, 0, Math.PI * 2);
   ctx.fillStyle = planetGrad; ctx.fill();
   ctx.strokeStyle = 'rgba(7,10,28,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
-  // Attunement motif per planet: Aurel sun, Mirea moon, Thren star.
-  text(ctx, ['☀', '☾', '✦'][inst.planet], x + w - 24, y + 74, 18, planet.glow, 'center', true);
+  // Attunement motif over the planet: Aurel a sun disc, Mirea a crescent,
+  // Thren a four-point star — the planet reads before the name does.
+  ctx.fillStyle = '#1c1633';
+  ctx.strokeStyle = '#1c1633';
+  if (inst.planet === 0) {
+    ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * pr * 0.42, cy + Math.sin(a) * pr * 0.42);
+      ctx.lineTo(cx + Math.cos(a) * pr * 0.72, cy + Math.sin(a) * pr * 0.72);
+      ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, pr * 0.34, 0, Math.PI * 2); ctx.fill();
+  } else if (inst.planet === 1) {
+    ctx.beginPath(); ctx.arc(cx, cy, pr * 0.52, Math.PI * 0.35, Math.PI * 1.65); ctx.fill();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(cx + pr * 0.3, cy - pr * 0.12, pr * 0.44, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  } else {
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+      const rad = i % 2 ? pr * 0.24 : pr * 0.66;
+      const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+  }
   ctx.restore();
-  text(ctx, def.type === 'Attack' ? '⚔' : def.type === 'Power' ? '✦' : '⛨', cx, cy + 2, 20, '#1c1633', 'center', true);
+  text(ctx, def.type === 'Attack' ? '⚔' : def.type === 'Power' ? '✦' : '⛨', cx + w * 0.34, cy + h * 0.1, 15, planet.glow, 'center', true);
   text(ctx, `${def.type} · ${planet.name}`, cx, y + 62 + h * 0.29, 13, '#5a4a2a', 'center', true);
   wrap(ctx, cardText(def), cx, y + 84 + h * 0.29, w - 22, 14, '#2a2140', 17.5, 'center');
   ctx.restore();

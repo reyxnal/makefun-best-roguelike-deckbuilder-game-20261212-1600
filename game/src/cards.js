@@ -1,7 +1,5 @@
-// cards.js — 160 card designs, each attuned to Aurel, Mirea, or Thren:
-// 480 cards in the pool, and every one has an upgraded form (960 forms).
-// 90 hand-curated designs plus 70 parametrically generated ones below,
-// each with a unique name, cost, rarity tier, and effect mix.
+// cards.js — 90 card designs, each attuned to Aurel, Mirea, or Thren:
+// 270 cards in the pool, and every one has an upgraded form (540 forms).
 // Effect keys: d damage, b block, r draw, e energy, s starburn (damage over
 // time), v vulnerable, w weak, h heal, hits, all = every foe, exh = exhaust,
 // pow = a lasting power, str = strength. Attunement adds the planet's gift.
@@ -101,43 +99,6 @@ export const CARD_DESIGNS = [
   ['Apex Conjunction', P, 3, { pow: 'apex' }],
 ];
 
-// 70 generated designs: curated name parts x effect templates, magnitudes
-// scaled by rarity tier (common/rare/epic), so every design drafts and
-// plays differently — no renamed copies.
-const GEN_FIRST = ['Astral', 'Brass', 'Comet', 'Dome', 'Eclipse', 'Gilded', 'Iron', 'Lunar', 'Midnight', 'Nebula', 'Orbit', 'Pale', 'Solar', 'Umbral'];
-const GEN_SECOND = ['Anvil', 'Arrow', 'Bell', 'Crown', 'Dagger', 'Engine', 'Falcon', 'Gate', 'Hammer', 'Key', 'Lantern', 'Mirror', 'Needle', 'Prism', 'Quill', 'Scepter', 'Shield', 'Spear', 'Throne', 'Veil'];
-const GEN_TEMPLATES = [
-  (m) => [A, 1, { d: 6 + m }],
-  (m) => [A, 2, { d: 10 + m * 2, v: 1 }],
-  (m) => [A, 1, { d: 3 + m, hits: 2 }],
-  (m) => [A, 2, { d: 5 + m, all: 1 }],
-  (m) => [A, 0, { d: 3 + m, w: 1 }],
-  (m) => [A, 1, { d: 5 + m, s: 2 + m }],
-  (m) => [A, 3, { d: 16 + m * 3, exh: 1 }],
-  (m) => [A, 1, { d: 4 + m, b: 4 + m }],
-  (m) => [S, 1, { b: 7 + m * 2 }],
-  (m) => [S, 1, { b: 5 + m, r: 1 }],
-  (m) => [S, 2, { b: 9 + m * 2, w: 1, all: 1 }],
-  (m) => [S, 0, { r: 1, e: 1, exh: 1 }],
-  (m) => [S, 1, { s: 3 + m, r: 1 }],
-  (m) => [S, 2, { h: 6 + m * 2, b: 4 }],
-  (m) => [S, 1, { v: 2, r: 1 }],
-  (m) => [P, 2, { pow: ['orbit', 'lens', 'heart', 'thorns', 'might', 'regen', 'chorus', 'gyre', 'tide', 'meridian'][m % 10] }],
-];
-{
-  const used = new Set(CARD_DESIGNS.map((d) => d[0]));
-  let made = 0;
-  for (let i = 0; made < 70; i++) {
-    const name = `${GEN_FIRST[i % GEN_FIRST.length]} ${GEN_SECOND[Math.floor(i / GEN_FIRST.length) % GEN_SECOND.length]}`;
-    if (used.has(name)) continue;
-    used.add(name);
-    const rarity = made % 10 === 9 ? 3 : made % 3 === 2 ? 2 : 1; // epic/rare/common
-    const [type, cost, fx] = GEN_TEMPLATES[made % GEN_TEMPLATES.length](rarity);
-    CARD_DESIGNS.push([name, type, cost, fx]);
-    made += 1;
-  }
-}
-
 export const POWER_TEXT = {
   orbit: 'Aligned cards deal +3 damage.',
   lens: 'Draw +1 card each turn.',
@@ -175,8 +136,8 @@ function upgradedFx(fx) {
   return out;
 }
 
-// The full pool: 160 designs x 3 planets = 480 cards, each with an upgraded
-// form, so 960 forms in total. A card instance is { design, planet, up }.
+// The full pool: 90 designs x 3 planets = 270 cards, each with an upgraded
+// form, so 540 forms in total. A card instance is { design, planet, up }.
 export const CARD_POOL = [];
 CARD_DESIGNS.forEach(([name, type, cost, fx], design) => {
   PLANETS.forEach((planet, p) => {

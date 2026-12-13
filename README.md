@@ -19,12 +19,12 @@ foes burn.
 
 ## The night in numbers
 
-- **480 cards (960 forms)** — 160 designs attuned to each of the 3 planets, every card with an upgraded form
-- **120 foes** — 40 kinds returning stronger (plain, Gilded, Eclipsed) across 3 acts
-- **15 bosses** — five guarding each act, enraging at half health
-- **120 charms** — passive keepsakes attuned to each planet
-- **96 omen events** — 32 scenes told under each planet's light, with different prices
-- **36 tonics**, **3 acts x 20 rooms** (60 rooms) of branching map, and **Ascension 0-10** difficulty on the title screen
+- **270 cards (540 forms)** — 90 designs attuned to each of the 3 planets, every card with an upgraded form
+- **108 foes** — 36 kinds returning stronger (plain, Gilded, Eclipsed) across 3 acts
+- **12 bosses** — four guarding each act, enraging at half health
+- **72 charms** — passive keepsakes attuned to each planet
+- **54 omen events** — 18 scenes told under each planet's light, with different prices
+- **24 tonics**, and **3 acts x 16 rooms** of branching map: foes, elites, omens, rest, shops, boss
 
 ## How to play
 

@@ -64,17 +64,10 @@ function tryPlayCard(handIdx, targetIdx = -1) {
 
 const actions = {
   start() { run.screen = 'map'; sfx.turn(); say('Choose your first room'); },
-  ascension() {
-    run.ascension = ((run.ascension || 0) + 1) % 11;
-    sfx.turn();
-    say(`Ascension ${run.ascension}/10 — foes +${run.ascension * 8}% HP`);
-  },
   restart() {
     const muted = run.muted;
-    const ascension = run.ascension || 0;
     run = newRun(1 + Math.floor(Math.random() * 999999));
     run.muted = muted;
-    run.ascension = ascension;
     run.screen = 'map';
     say('A new night begins');
   },

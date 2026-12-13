@@ -8,7 +8,6 @@ import { makeReward } from './map.js';
 
 function richHero(run, act) {
   run.act = act;
-  run.ascension = 3;
   run.hp = 54; run.maxHp = 80; run.gold = 187;
   run.charms = [CHARMS[0], CHARMS[4], CHARMS[7], CHARMS[16], CHARMS[33]];
   run.tonics = [TONICS[0], TONICS[4]];
@@ -57,7 +56,7 @@ export function applyShot(run, shot) {
     c.discard = run.deck.slice(0, 7).map((card) => ({ ...card }));
     c.drawPile = run.deck.slice(0, 11).map((card) => ({ ...card }));
     run.freezeFx = true;
-    c.floaters = [{ x: 640, y: 152, text: '-18', color: '#ffd97a', t: 18 }];
+    c.floaters = [{ x: 640, y: 118, text: '-18', color: '#ffd97a', t: 18 }];
   } else if (shot === 'map') {
     richHero(run, 1);
     run.map = generateActMap(run.rng, 1);
