@@ -2,9 +2,10 @@
 // button and key, and the transitions between map, combat, and rewards.
 import { W, H } from './config.js';
 import { seedFromUrl } from './random.js';
-import { newRun, runSummary } from './state.js';
+import { newRun, runSummary, chooseKeeper } from './state.js';
+import { KEEPERS } from './keepers.js';
 import { cardDef, needsTarget } from './cards.js';
-import { playCard, endTurn, triggerEclipse, useTonic } from './combat.js';
+import { playCard, endTurn, triggerEclipse, useTonic, toggleHold } from './combat.js';
 import {
   travelTo, makeReward, takeRewardCard, applyEventChoice, restHeal,
   shopBuy, applyPick, finishRoom,
@@ -63,10 +64,18 @@ function tryPlayCard(handIdx, targetIdx = -1) {
 }
 
 const actions = {
-  start() { run.screen = 'map'; sfx.turn(); say('Choose your first room'); },
+  keeper(i) { chooseKeeper(run, i); sfx.card(); say(`${KEEPERS[i].name} — ${KEEPERS[i].passive}`); },
+  hold(i) {
+    const r = toggleHold(run, i);
+    if (r.ok) { sfx.card(); say(r.held ? 'Held — it stays for next turn\'s alignment' : 'Hold released'); }
+    else say('You can hold at most 2 cards');
+  },
+  start() { run.screen = 'map'; sfx.turn(); say(`${KEEPERS[run.keeper].name} takes the night watch`); },
   restart() {
     const muted = run.muted;
+    const keeper = run.keeper;
     run = newRun(1 + Math.floor(Math.random() * 999999));
+    chooseKeeper(run, keeper);
     run.muted = muted;
     run.screen = 'map';
     say('A new night begins');
@@ -150,7 +159,8 @@ const actions = {
     if (key === 'm' || key === 'M') { actions.mute(); return; }
     if (run.screen === 'title' && (key === 'Enter' || key === ' ')) { actions.start(); return; }
     if (run.screen !== 'combat') return;
-    if (key >= '1' && key <= '9') tryPlayCard(Number(key) - 1);
+    if (key === 'q' || key === 'Q') { if (run.combat.selected >= 0) actions.hold(run.combat.selected); }
+    else if (key >= '1' && key <= '9') tryPlayCard(Number(key) - 1);
     else if (key === 'Enter' || key === ' ') actions.endTurn();
     else if (key === 'e' || key === 'E') actions.eclipse();
   },

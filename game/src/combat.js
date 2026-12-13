@@ -46,6 +46,9 @@ export function startCombat(run, nodeType) {
     alignedDrawn: false, conjDrawn: false, meridianUsed: false,
     won: false, lost: false, log: [],
   };
+  if (run.keeper === 0) combat.strength += 1; // Sister Aurel: Solar Wrath
+  if (run.keeper === 1) combat.block += 6; // Mother Mirea: Tidal Guard
+  if (run.keeper === 2) combat.enemies.forEach((e) => { e.burn += 3; }); // Widow Thren
   if (hasCharm(run, 'energy1')) combat.energy += 1;
   if (hasCharm(run, 'eclipse30')) feedEclipse(run.orrery, 30);
   else if (hasCharm(run, 'eclipse15')) feedEclipse(run.orrery, 15);
@@ -258,13 +261,16 @@ export function endTurn(run) {
   if (hasCharm(run, 'strturn') && c.turn % 3 === 0) c.strength += 1;
   if (c.heroWeak > 0) c.heroWeak -= 1;
   if (c.powers.heart) c.block += 4;
+  if (run.keeper === 1) c.block += 6; // Tidal Guard each turn
   if (hasCharm(run, 'block4turn') && c.turn % 2 === 0) c.block += 4;
   if (c.powers.might) c.strength += 1;
   if (c.powers.regen) healHero(run, 3);
   if (c.powers.horizon) c.enemies.forEach((e) => { if (!e.dead) e.burn += 2; });
-  c.discard.push(...c.hand);
-  c.hand = [];
-  drawCards(run, HAND_SIZE + (c.powers.lens ? 1 : 0)
+  // HOLD: held cards stay in hand for next turn's alignment; the rest go.
+  const held = c.hand.filter((inst) => inst.held);
+  c.discard.push(...c.hand.filter((inst) => !inst.held));
+  c.hand = held;
+  drawCards(run, Math.max(0, HAND_SIZE - held.length) + (c.powers.lens ? 1 : 0)
     + (c.powers.tide && alignedCount(run.orrery) > 0 ? 1 : 0));
   for (const e of c.enemies) {
     if (e.dead) continue;
@@ -275,4 +281,15 @@ export function endTurn(run) {
   }
   c.selected = -1;
   return { ok: true, executed };
+}
+
+// Toggle HOLD on a hand card (max 2): a held card is not discarded at
+// end of turn, so you can wait for its planet to align and land it x2.
+export function toggleHold(run, handIdx) {
+  const c = run.combat;
+  const inst = c && c.hand[handIdx];
+  if (!inst) return { ok: false };
+  if (!inst.held && c.hand.filter((x) => x.held).length >= 2) return { ok: false, reason: 'max' };
+  inst.held = !inst.held;
+  return { ok: true, held: inst.held };
 }

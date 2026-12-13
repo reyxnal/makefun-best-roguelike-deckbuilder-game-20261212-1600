@@ -10,6 +10,7 @@ import { forecast, isAligned, isConjunction, nextStepRetrograde } from './orrery
 import { reachableNodes } from './state.js';
 import { resetRegions, addRegion, rr, panel, text, wrap, button, drawTopBar, drawCard } from './hud.js';
 import { drawEnemyBody } from './enemy-art.js';
+import { KEEPERS } from './keepers.js';
 
 const STARS = Array.from({ length: 170 }, (_, i) => ({
   x: (i * 733) % W, y: (i * 389) % H, r: (i % 3) * 0.7 + 0.6, tw: i * 0.7,
@@ -97,6 +98,34 @@ function background(ctx, t, act = 1) {
     ctx.moveTo(rx, 486);
     ctx.quadraticCurveTo(640 + (rx - 640) * 0.55, 60, 640, 18);
     ctx.stroke();
+  }
+  // CELESTIAL CHART ENGRAVING: plate frame, degree ticks, chart circles,
+  // and cross-hatch shading — one visual language on every screen.
+  ctx.strokeStyle = 'rgba(201,151,63,0.5)'; ctx.lineWidth = 2;
+  ctx.strokeRect(10, 10, W - 20, H - 20);
+  ctx.strokeStyle = 'rgba(201,151,63,0.28)'; ctx.lineWidth = 1;
+  ctx.strokeRect(16, 16, W - 32, H - 32);
+  for (const [cx2, cy2] of [[10, 10], [W - 10, 10], [10, H - 10], [W - 10, H - 10]]) {
+    ctx.save(); ctx.translate(cx2, cy2); ctx.rotate(Math.PI / 4);
+    ctx.strokeStyle = INK.brassHi; ctx.lineWidth = 2; ctx.strokeRect(-7, -7, 14, 14); ctx.restore();
+  }
+  ctx.strokeStyle = 'rgba(201,151,63,0.55)'; ctx.lineWidth = 1.5;
+  for (let x = 60; x < W - 40; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 10); ctx.lineTo(x, x % 200 === 60 ? 26 : 19); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, H - 10); ctx.lineTo(x, H - (x % 200 === 60 ? 26 : 19)); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(159,208,232,0.10)'; ctx.lineWidth = 1;
+  for (const r of [120, 210, 300, 390]) { ctx.beginPath(); ctx.arc(1090, 120, r, 0, Math.PI * 2); ctx.stroke(); }
+  for (let a = 0; a < 12; a++) {
+    const th = a * Math.PI / 6;
+    ctx.beginPath();
+    ctx.moveTo(1090 + Math.cos(th) * 110, 120 + Math.sin(th) * 110);
+    ctx.lineTo(1090 + Math.cos(th) * 400, 120 + Math.sin(th) * 400);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(201,151,63,0.07)'; ctx.lineWidth = 1;
+  for (let i = -20; i < 46; i++) {
+    ctx.beginPath(); ctx.moveTo(i * 40, 486); ctx.lineTo(i * 40 + 120, 360); ctx.stroke();
   }
   const vig = ctx.createRadialGradient(640, 330, 320, 640, 360, 820);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
@@ -231,10 +260,11 @@ function drawHero(ctx, run, t) {
   ctx.beginPath(); ctx.ellipse(x, y + 96, 52, 12, 0, 0, Math.PI * 2); ctx.fill();
   // The astronomer: star-speckled navy robe with brass trim, pointed
   // moon hat, scarf, chart scroll, and a tripod telescope.
+  const keeper = KEEPERS[run.keeper];
   const robe = ctx.createLinearGradient(x - 44, y - 66, x + 44, y + 92);
-  robe.addColorStop(0, '#42529e');
-  robe.addColorStop(0.55, '#2c3a7d');
-  robe.addColorStop(1, '#1a2450');
+  robe.addColorStop(0, keeper.robe[0]);
+  robe.addColorStop(0.55, keeper.robe[1]);
+  robe.addColorStop(1, keeper.robe[2]);
   ctx.fillStyle = robe;
   ctx.beginPath();
   ctx.moveTo(x, y - 66);
@@ -331,14 +361,14 @@ function drawHero(ctx, run, t) {
   ctx.fillStyle = '#9fd0e8';
   ctx.beginPath(); ctx.ellipse(64, 0, 3, 7, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  text(ctx, 'THE ASTRONOMER', x, y + 112, 13, INK.muted, 'center', true);
+  text(ctx, `${keeper.glyph} ${keeper.name.toUpperCase()}`, x, y + 112, 13, keeper.accent, 'center', true);
   if (c && c.block > 0) {
     ctx.beginPath(); ctx.arc(x + 52, y - 52, 19, 0, Math.PI * 2);
     ctx.fillStyle = INK.blue; ctx.fill();
     ctx.strokeStyle = INK.ivory; ctx.lineWidth = 2; ctx.stroke();
     text(ctx, String(c.block), x + 52, y - 51, 16, '#0b1026', 'center', true);
   }
-  if (c && c.strength > 0) text(ctx, `+${c.strength} STR`, x, y - 92, 14, INK.brassHi, 'center', true);
+  if (c && c.strength > 0) text(ctx, `+${c.strength} STR`, x - 54, y - 40, 14, INK.brassHi, 'center', true);
 }
 
 function drawCombat(ctx, run, t, mouse) {
@@ -346,7 +376,7 @@ function drawCombat(ctx, run, t, mouse) {
   drawCharms(ctx, run);
   text(ctx, `Turn ${c.turn}`, 640, 70, 16, INK.muted, 'center', true);
   if (c.selected >= 0) {
-    text(ctx, 'Choose a foe to strike — or press the card again to cancel', 820, 70, 16, INK.brassHi, 'center', true);
+    text(ctx, 'Choose a foe — or HOLD the card', 920, 70, 16, INK.brassHi, 'center', true);
   }
   drawOrrery(ctx, run, 322, 248, 1, t);
   if (isConjunction(run.orrery)) {
@@ -371,6 +401,13 @@ function drawCombat(ctx, run, t, mouse) {
   button(ctx, 490, 430, 168, 38, frac >= 1 ? '☀ ECLIPSE!' : 'Eclipse charging', 'eclipse', null,
     { disabled: frac < 1, fill: '#6a4a9e', size: 16 });
   drawHero(ctx, run, t);
+  const bossE = c.enemies.find((e) => e.boss && !e.dead);
+  if (bossE && bossE.phase >= 2) {
+    rr(ctx, 790, 56, 360, 30, 15);
+    ctx.fillStyle = 'rgba(122,46,59,0.94)'; ctx.fill();
+    ctx.strokeStyle = INK.red; ctx.lineWidth = 2; ctx.stroke();
+    text(ctx, '♛ PHASE II — THE ORRERY ENRAGES', 970, 72, 15, '#ffd9d2', 'center', true);
+  }
   for (const e of c.enemies) { drawEnemyBody(ctx, e, t); drawIntent(ctx, e); drawEnemyHud(ctx, e); }
   c.enemies.forEach((e, i) => {
     if (!e.dead) addRegion(e.x - 72, e.y - 78, 144, 168, 'enemy', i, e.name);
@@ -413,10 +450,13 @@ function drawCombat(ctx, run, t, mouse) {
     addRegion(x, y, cw, ch, 'card', i, def.name);
     text(ctx, String(i + 1), x + cw - 14, y + ch - 14, 13, '#5a4a2a', 'center', true);
   });
+  if (c.selected >= 0) {
+    button(ctx, 872, 438, 160, 56, c.hand[c.selected].held ? '⚓ RELEASE' : '⚓ HOLD', 'hold', c.selected, { fill: '#274a35', size: 18 });
+  }
   button(ctx, 1046, 438, 186, 56, 'END TURN ▸', 'endTurn', null, { fill: '#7a3b2e', size: 20 });
   text(ctx, nextStepRetrograde(run.orrery)
-    ? 'planets step BACKWARDS next turn'
-    : '2 planets aligned = conjunction x2', 390, 476, 13, INK.muted, 'center');
+    ? 'planets step BACKWARDS next turn · HOLD a card for its alignment'
+    : 'HOLD a card for next turn\'s alignment x2 · conjunction = every card x2', 640, 476, 13, INK.muted, 'center');
   // Flying card + floating numbers.
   if (c.flying) {
     const f = c.flying;
@@ -496,15 +536,50 @@ function drawMap(ctx, run, t) {
 }
 
 function drawTitle(ctx, run, t) {
-  drawOrrery(ctx, run, 640, 300, 1.35, t);
-  text(ctx, 'THE ORRERY', 640, 92, 64, INK.ivory, 'center', true);
-  text(ctx, 'AT MIDNIGHT', 640, 150, 40, INK.brassHi, 'center', true);
-  wrap(ctx, 'Planets turn every turn. Play a card while its planet crosses the alignment arc and it lands for DOUBLE. Fill the eclipse meter to erase every enemy intent at once.',
-    640, 512, 860, 19, INK.text, 26, 'center');
-  text(ctx, `${CARD_COUNTS.cards} cards (${CARD_COUNTS.forms} forms) · ${FOE_COUNTS.foes} foes · ${FOE_COUNTS.bosses} bosses · ${CHARM_EVENT_COUNTS.charms} charms · ${CHARM_EVENT_COUNTS.events} omens · 3 acts x 16 rooms`,
-    640, 572, 17, INK.brassHi, 'center', true);
-  button(ctx, 490, 600, 300, 58, '☾  BEGIN THE NIGHT', 'start', null, { fill: '#7a3b2e', size: 22 });
-  text(ctx, `seed ${run.seed} · keyboard + mouse · works offline`, 640, 688, 14, INK.muted, 'center');
+  drawOrrery(ctx, run, 640, 284, 0.78, t);
+  text(ctx, 'THE ORRERY AT MIDNIGHT', 640, 78, 52, INK.ivory, 'center', true);
+  text(ctx, 'a celestial-chart deckbuilder — hold a card for its planet, land it x2', 640, 118, 18, INK.brassHi, 'center', true);
+  text(ctx, 'CHOOSE YOUR KEEPER', 640, 404, 20, INK.ivory, 'center', true);
+  KEEPERS.forEach((k, i) => {
+    const x = 155 + i * 340, y = 428, w = 315, h = 168;
+    const sel = run.keeper === i;
+    panel(ctx, x, y, w, h, sel ? '#2a2f5c' : INK.panel);
+    if (sel) { rr(ctx, x, y, w, h, 12); ctx.strokeStyle = k.accent; ctx.lineWidth = 4; ctx.stroke(); }
+    // Engraved keeper portrait: robe, hat, glyph medallion.
+    const px = x + 62, py = y + 96;
+    const robe = ctx.createLinearGradient(px - 34, py - 50, px + 34, py + 70);
+    robe.addColorStop(0, k.robe[0]); robe.addColorStop(1, k.robe[2]);
+    ctx.fillStyle = robe;
+    ctx.beginPath();
+    ctx.moveTo(px, py - 50);
+    ctx.quadraticCurveTo(px + 36, py - 24, px + 30, py + 70);
+    ctx.lineTo(px - 30, py + 70);
+    ctx.quadraticCurveTo(px - 36, py - 24, px, py - 50);
+    ctx.fill(); ctx.strokeStyle = k.accent; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 2;
+    for (const fx of [-16, 0, 16]) { ctx.beginPath(); ctx.moveTo(px + fx * 0.5, py - 20); ctx.lineTo(px + fx, py + 64); ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(px, py - 34, 16, 0, Math.PI * 2);
+    ctx.fillStyle = '#e8c39a'; ctx.fill(); ctx.strokeStyle = INK.brassLo; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(px - 20, py - 44);
+    ctx.quadraticCurveTo(px - 4, py - 86, px + 20, py - 76);
+    ctx.quadraticCurveTo(px + 10, py - 60, px + 20, py - 44);
+    ctx.closePath(); ctx.fillStyle = k.robe[1]; ctx.fill();
+    ctx.strokeStyle = k.accent; ctx.stroke();
+    ctx.beginPath(); ctx.arc(px + 34, py - 58, 17, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(7,10,28,0.92)'; ctx.fill();
+    ctx.strokeStyle = k.accent; ctx.lineWidth = 2.5; ctx.stroke();
+    text(ctx, k.glyph, px + 34, py - 57, 19, k.accent, 'center', true);
+    text(ctx, k.name, x + 112, y + 34, 21, INK.ivory, 'left', true);
+    text(ctx, k.title, x + 112, y + 60, 15, k.accent, 'left', true);
+    text(ctx, `♥ ${k.hp} HP · own deck`, x + 112, y + 84, 14, INK.muted, 'left', true);
+    wrap(ctx, k.passive, x + 112, y + 112, 190, 14, INK.text, 19, 'left');
+    if (sel) text(ctx, '✓ KEEPER OF THE NIGHT', x + w / 2, y + h - 16, 14, k.accent, 'center', true);
+    addRegion(x, y, w, h, 'keeper', i, k.name);
+  });
+  button(ctx, 490, 616, 300, 54, '☾  BEGIN THE NIGHT', 'start', null, { fill: '#7a3b2e', size: 21 });
+  text(ctx, `${CARD_COUNTS.cards} cards (${CARD_COUNTS.forms} forms) · ${FOE_COUNTS.foes} foes · ${FOE_COUNTS.bosses} bosses · ${CHARM_EVENT_COUNTS.charms} charms · ${CHARM_EVENT_COUNTS.events} omens · 3 keepers · seed ${run.seed}`,
+    640, 692, 15, INK.muted, 'center', true);
 }
 
 function drawReward(ctx, run) {
@@ -641,7 +716,9 @@ function drawHelp(ctx) {
   text(ctx, 'HOW TO PLAY', 640, 122, 30, INK.brassHi, 'center', true);
   const lines = [
     '• Click a card to play it. Targeted cards then ask for a foe.',
-    '• Keys 1-5 play hand cards, Enter ends the turn, E fires Eclipse.',
+    '• Keys 1-5 play cards, Enter ends turn, E Eclipse, Q holds selected.',
+    '• HOLD (max 2): a held card stays in hand for next turn alignment x2.',
+    '• Three keepers: Aurel +1 STR, Mirea +6 Block/turn, Thren burns foes.',
     '• Aurel, Mirea and Thren turn at different speeds each turn.',
     '• A card whose planet is in the ALIGNMENT arc lands for x2',
     '   (gold frame) and fills the Eclipse meter by 25.',
@@ -669,6 +746,7 @@ function drawCodex(ctx, run) {
     `${CHARM_EVENT_COUNTS.charms} charms · ${CHARM_EVENT_COUNTS.tonics} tonics · ${CHARM_EVENT_COUNTS.events} omen events`,
     '3 acts x 16 rooms = 48 rooms a run',
     'CONJUNCTION: 2 planets aligned = every card x2 · RETROGRADE every 4th turn',
+    '3 keepers with own decks/passives · HOLD cards for next turn alignment',
   ];
   counts.forEach((line, i) => text(ctx, line, 640, 146 + i * 30, 18, INK.ivory, 'center', true));
   PLANETS.forEach((p, i) => {

@@ -4,7 +4,12 @@
 [![make.fun rank](https://make.fun/badge/best-roguelike-deckbuilder-game-20261212-1600/reyxnal/makefun-best-roguelike-deckbuilder-game-20261212-1600/rank.svg)](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261212-1600)
 [![make.fun reward](https://make.fun/badge/best-roguelike-deckbuilder-game-20261212-1600/reyxnal/makefun-best-roguelike-deckbuilder-game-20261212-1600/reward.svg)](https://make.fun/bounty/best-roguelike-deckbuilder-game-20261212-1600)
 
-**Planets turn every turn — play a card in alignment for double, force an eclipse to erase every intent.**
+**Hold a card for its planet, land it x2 — a celestial-chart deckbuilder.**
+
+Three keepers tend the orrery: **Sister Aurel** (+1 Strength), **Mother
+Mirea** (+6 Block each turn), and **Widow Thren** (foes start burning), each
+with her own starter deck. Every screen is drawn as an engraved celestial
+chart — brass plate frame, degree ticks, cross-hatch shading.
 
 A roguelike deckbuilder set in a brass-and-navy observatory. Three planets —
 golden **Aurel**, silver-blue **Mirea**, copper **Thren** — circle the orrery
@@ -24,12 +29,14 @@ foes burn.
 - **12 bosses** — four guarding each act, enraging at half health
 - **72 charms** — passive keepsakes attuned to each planet
 - **54 omen events** — 18 scenes told under each planet's light, with different prices
+- **3 keepers** with distinct decks and passives · **HOLD** up to 2 cards
+  across turns to wait for their alignment · bosses enrage into **Phase II**
 - **24 tonics**, and **3 acts x 16 rooms** of branching map: foes, elites, omens, rest, shops, boss
 
 ## How to play
 
 - Click a card to play it; targeted cards then ask for a foe. Keys `1`–`5`
-  play hand cards, `Enter` ends the turn, `E` fires the Eclipse, `H` help,
+  play hand cards, `Enter` ends the turn, `E` fires the Eclipse, `Q` holds the selected card, `H` help,
   `M` mute, `Esc` pause.
 - Enemy intent badges show exactly what happens when you end the turn.
 - Starburn damages foes each turn; Vulnerable means +50% damage taken;

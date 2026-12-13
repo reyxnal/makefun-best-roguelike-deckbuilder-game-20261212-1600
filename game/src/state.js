@@ -2,7 +2,7 @@
 // and the branching map of 16 rooms per act across 3 acts (48 rooms).
 import { START_HP, START_GOLD } from './config.js';
 import { makeRng } from './random.js';
-import { starterDeck } from './cards.js';
+import { KEEPERS, keeperDeck } from './keepers.js';
 import { freshOrrery } from './orrery.js';
 
 export const MAP_COLUMNS = [3, 2, 3, 2, 3, 2, 1]; // 16 rooms, last is the boss
@@ -47,9 +47,10 @@ export function newRun(seed) {
   return {
     seed, rng,
     screen: 'title',
+    keeper: 0,
     act: 0,
-    hp: START_HP, maxHp: START_HP, gold: START_GOLD,
-    deck: starterDeck(),
+    hp: KEEPERS[0].hp, maxHp: KEEPERS[0].hp, gold: START_GOLD,
+    deck: keeperDeck(0),
     charms: [], tonics: [],
     orrery: freshOrrery(rng),
     map: generateActMap(rng, 0),
@@ -90,4 +91,12 @@ export function runSummary(run) {
     gold: run.gold,
     minutes: mins,
   };
+}
+
+// Picking a keeper on the title screen swaps deck, hit points, and gift.
+export function chooseKeeper(run, idx) {
+  run.keeper = idx;
+  run.hp = KEEPERS[idx].hp;
+  run.maxHp = KEEPERS[idx].hp;
+  run.deck = keeperDeck(idx);
 }

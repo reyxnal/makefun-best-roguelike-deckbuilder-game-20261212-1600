@@ -3,6 +3,7 @@
 import { INK, PLANETS, ACT_NAMES } from './config.js';
 import { cardDef, cardText } from './cards.js';
 import { cardAligned } from './orrery.js';
+import { KEEPERS } from './keepers.js';
 
 export const regions = [];
 export function resetRegions() { regions.length = 0; }
@@ -26,6 +27,11 @@ export function panel(ctx, x, y, w, h, fill = INK.panel) {
   ctx.fill();
   ctx.strokeStyle = INK.brassLo;
   ctx.lineWidth = 2;
+  ctx.stroke();
+  // Engraved inner rule, like a plate border on an antique star chart.
+  rr(ctx, x + 5, y + 5, w - 10, h - 10, 9);
+  ctx.strokeStyle = 'rgba(201,151,63,0.4)';
+  ctx.lineWidth = 1;
   ctx.stroke();
 }
 
@@ -74,7 +80,7 @@ export function drawTopBar(ctx, run) {
   text(ctx, `♥ ${run.hp}/${run.maxHp}`, 330, 25, 18, run.hp <= run.maxHp * 0.3 ? INK.red : INK.ivory, 'left', true);
   text(ctx, `◉ ${run.gold} gold`, 445, 25, 17, INK.brassHi, 'left', true);
   text(ctx, `▦ Deck ${run.deck.length}`, 565, 25, 17, INK.ivory, 'left', true);
-  text(ctx, `Act ${run.act + 1} · ${ACT_NAMES[run.act]}`, 680, 25, 16, INK.muted);
+  text(ctx, `${KEEPERS[run.keeper].glyph} ${KEEPERS[run.keeper].name} · Act ${run.act + 1}`, 680, 25, 16, KEEPERS[run.keeper].accent, 'left', true);
   text(ctx, `seed ${run.seed}`, 1010, 25, 14, INK.muted);
   button(ctx, 1086, 8, 56, 32, 'Codex', 'codex', null, { size: 14 });
   button(ctx, 1148, 8, 44, 32, '?', 'help', null, { size: 16 });
@@ -241,6 +247,20 @@ export function drawCard(ctx, x, y, w, h, inst, run, opts = {}) {
   text(ctx, def.type === 'Attack' ? '⚔' : def.type === 'Power' ? '✦' : '⛨', cx + w * 0.34, cy + h * 0.1, 15, planet.glow, 'center', true);
   text(ctx, `${def.type} · ${planet.name}`, cx, y + 62 + h * 0.29, 13, '#5a4a2a', 'center', true);
   wrap(ctx, cardText(def), cx, y + 84 + h * 0.29, w - 22, 14, '#2a2140', 17.5, 'center');
+  // Engraved inner border + hatch corners: celestial-chart plate work.
+  rr(ctx, x + 5, y + 5, w - 10, h - 10, 9);
+  ctx.strokeStyle = 'rgba(138,100,37,0.65)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(138,100,37,0.5)'; ctx.lineWidth = 1;
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath(); ctx.moveTo(x + 6 + i * 5, y + h - 6); ctx.lineTo(x + 6, y + h - 6 - i * 5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + w - 6 - i * 5, y + 6); ctx.lineTo(x + w - 6, y + 6 + i * 5); ctx.stroke();
+  }
+  if (inst.held) {
+    rr(ctx, x + w / 2 - 52, y + h - 13, 104, 26, 13);
+    ctx.fillStyle = '#7a3b2e'; ctx.fill();
+    ctx.strokeStyle = INK.brassHi; ctx.lineWidth = 2; ctx.stroke();
+    text(ctx, '⚓ HOLD → x2', x + w / 2, y + h + 1, 14, INK.brassHi, 'center', true);
+  }
   ctx.restore();
   return def;
 }

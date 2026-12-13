@@ -5,6 +5,7 @@ import { startCombat } from './combat.js';
 import { CHARMS, TONICS } from './charms-events.js';
 import { generateActMap } from './state.js';
 import { makeReward } from './map.js';
+import { chooseKeeper } from './state.js';
 
 function richHero(run, act) {
   run.act = act;
@@ -22,6 +23,7 @@ function richHero(run, act) {
 
 export function applyShot(run, shot) {
   if (shot === 'cover') {
+    chooseKeeper(run, 0);
     richHero(run, 1);
     // Aurel aligned now; Mirea + Thren land together next turn, so the
     // forecast promises a CONJUNCTION — the planning decision on show.
@@ -52,12 +54,15 @@ export function applyShot(run, shot) {
       { design: 37, planet: 2, up: true },   // Star Chart of Thren+
       { design: 14, planet: 2, up: false },  // Supernova of Thren
     ];
+    c.hand[2].held = true; // HOLD: Thren card waits for conjunction x2
+    c.selected = 2;
     c.energy = 3; c.maxEnergy = 3; c.block = 9; c.turn = 4;
     c.discard = run.deck.slice(0, 7).map((card) => ({ ...card }));
     c.drawPile = run.deck.slice(0, 11).map((card) => ({ ...card }));
     run.freezeFx = true;
     c.floaters = [{ x: 640, y: 118, text: '-18', color: '#ffd97a', t: 18 }];
   } else if (shot === 'map') {
+    chooseKeeper(run, 1);
     richHero(run, 1);
     run.map = generateActMap(run.rng, 1);
     run.screen = 'map';
@@ -71,29 +76,13 @@ export function applyShot(run, shot) {
     run.currentNode = here.id;
     run.orrery.angles = [30, 150, 300];
   } else if (shot === 'draft') {
-    richHero(run, 1);
-    run.orrery.angles = [350, 90, 210];
-    run.orrery.eclipse = 60;
-    // A travelled act-2 path behind the draft, next rooms ahead.
-    run.map = generateActMap(run.rng, 1);
-    const col = (n) => run.map.nodes.filter((node) => node.col === n);
-    col(0)[1].done = true;
-    const mid = col(1).find((node) => col(0)[1].next.includes(node.id)) || col(1)[0];
-    mid.done = true;
-    const here = col(2).find((node) => mid.next.includes(node.id)) || col(2)[0];
-    here.done = true;
-    run.currentNode = here.id;
-    run.stats = { kills: 9, cards: 3, rooms: 11, startedAt: Date.now() };
-    makeReward(run, 'elite');
-    run.reward.cards = [
-      { design: 74, planet: 0, up: false },
-      { design: 5, planet: 2, up: true },
-      { design: 50, planet: 1, up: false },
-    ];
-    run.reward.charm = CHARMS[20];
-    run.reward.tonic = TONICS[9];
-    run.reward.gold = 64;
+    // The keeper draft: three astronomers, three decks, three passives.
+    chooseKeeper(run, 1);
+    run.screen = 'title';
+    run.orrery.angles = [20, 285, 300];
+    run.orrery.eclipse = 85;
   } else if (shot === 'boss') {
+    chooseKeeper(run, 2);
     richHero(run, 2);
     run.hp = 38;
     // Aurel + Mirea aligned = CONJUNCTION, so every card in hand lands
